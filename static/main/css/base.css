@@ -112,22 +112,22 @@
     --Purple-900: #581c87;
     --Purple-950: #3b0764;
 
-    --Natural-themecolor: #620610;
-    --themecolor-50: #f8f3f3;
-    --themecolor-100: #efe6e7;
-    --themecolor-200: #e2cdcf;
-    --themecolor-300: #d2b4b7;
-    --themecolor-400: #c29ba0;
-    --themecolor-500: #b18388;
-    --themecolor-600: #a16a72;
-    --themecolor-700: #91515c;
-    --themecolor-800: #803845;
-    --themecolor-900: #701f2f;
-    --themecolor-950: #691220;
+    --Natural-themecolor: #819b37;
+    --themecolor-50: #f7f8f3;
+    --themecolor-100: #edefe6;
+    --themecolor-200: #dde2cd;
+    --themecolor-300: #cad2b4;
+    --themecolor-400: #b8c29b;
+    --themecolor-500: #a5b183;
+    --themecolor-600: #93a16a;
+    --themecolor-700: #809151;
+    --themecolor-800: #6d8038;
+    --themecolor-900: #5b701f;
+    --themecolor-950: #526912;
     --Natural-accentcolor: #;
     --Backgroundcolor-light: #f3f5f7;
     --Backgroundcolor: var(--Backgroundcolor-light);
-    --Textcolor: var(--Natural-themecolor);
+    --Textcolor: var(--themecolor-950);
     --Surfacecolor: var(--Backgroundcolor);
     --Bordercolor: var(--themecolor-200);
     --Framebordercolor: var(--Gray-300);
@@ -136,6 +136,12 @@
     --Badgebordercolor: var(--themecolor-300);
     --Hoverbackground: var(--themecolor-200);
     --Hovertextcolor: var(--Gray-900);
+    --Buttonbackground: var(--themecolor-200);
+    --Buttonborder: var(--themecolor-300);
+    --Buttonhoverbackground: var(--themecolor-300);
+    --Buttonhoverborder: var(--themecolor-400);
+    --Controlhoverbackground: var(--themecolor-50);
+    --Controlhoverborder: var(--themecolor-300);
     --Controlbackground: var(--Natural-white);
     --Controlborder: var(--themecolor-300);
     --Controlfocus: var(--Skyblue-500);
@@ -156,6 +162,12 @@ body.dark-mode {
     --Badgebordercolor: var(--Gray-100);
     --Hoverbackground: var(--themecolor-900);
     --Hovertextcolor: var(--Gray-50);
+    --Buttonbackground: var(--themecolor-950);
+    --Buttonborder: var(--themecolor-700);
+    --Buttonhoverbackground: var(--themecolor-900);
+    --Buttonhoverborder: var(--themecolor-900);
+    --Controlhoverbackground: var(--Gray-800);
+    --Controlhoverborder: var(--themecolor-700);
     --Controlbackground: var(--Gray-900);
     --Controlborder: var(--Gray-600);
     --Controlfocus: var(--Gray-50);
@@ -230,7 +242,7 @@ input.common-style {
     padding: 13px 14px;
     font-weight: 700;
     border: .15rem solid var(--Controlborder);
-    border-radius: .5rem;
+    border-radius: .75rem;
     corner-shape: superellipse(1.4);
     background: var(--Controlbackground);
     font: inherit;
@@ -329,9 +341,9 @@ button.common-style {
     font-size: 0.9rem;
     text-align: center;
     padding: .5rem 1rem;
-    border: .15rem solid var(--themecolor-100);
-    background-color: var(--themecolor-100);
-    border-radius: .5rem;
+    border: .15rem solid var(--Buttonborder);
+    background-color: var(--Buttonbackground);
+    border-radius: .75rem;
     corner-shape: superellipse(1.4);
     transition: all .3s;
 }
@@ -346,8 +358,8 @@ button.common-style.reverse {
 a.common-style:not(.reverse):not(.danger):not(.white):hover,
 button.common-style:not(.reverse):not(.danger):not(.white):hover {
     color: var(--Hovertextcolor);
-    background-color: var(--Hoverbackground);
-    border-color: var(--Hoverbackground);
+    background-color: var(--Buttonhoverbackground);
+    border-color: var(--Buttonhoverborder);
 }
 
 a.common-style.white,
@@ -360,8 +372,8 @@ button.common-style.white {
 a.common-style.white:hover,
 button.common-style.white:hover {
     color: var(--Hovertextcolor);
-    background-color: var(--themecolor-50);
-    border-color: var(--themecolor-300);
+    background-color: var(--Controlhoverbackground);
+    border-color: var(--Controlhoverborder);
 }
 
 a.common-style.reverse:hover,
@@ -373,14 +385,16 @@ button.common-style.reverse:hover {
 
 body.dark-mode a.common-style.reverse,
 body.dark-mode button.common-style.reverse {
-    background-color: var(--themecolor-950);
-    border-color: var(--themecolor-950);
+    color: var(--Gray-900);
+    background-color: var(--Natural-themecolor);
+    border-color: var(--Natural-themecolor);
 }
 
 body.dark-mode a.common-style.reverse:hover,
 body.dark-mode button.common-style.reverse:hover {
-    background-color: var(--themecolor-900);
-    border-color: var(--themecolor-900);
+    color: var(--Gray-900);
+    background-color: var(--themecolor-600);
+    border-color: var(--themecolor-600);
 }
 
 a.common-style.danger,
@@ -618,9 +632,10 @@ img.global-header-logo {
     height: 100%;
     aspect-ratio: 1 / 1;
     border-left: var(--Framebordercolor) solid .1rem;
+    color: var(--Textcolor);
 }
 
-.global-header__login img {
+.global-header__login-icon {
     height: 50%;
 }
 
@@ -1026,7 +1041,7 @@ span.active-page>span {
 
 footer {
     width: 100%;
-    padding: 1rem;
+    padding: 1.2rem;
     background-color: var(--Surfacecolor);
     border-top: var(--Framebordercolor) solid .1rem;
     box-shadow: 0 0 1rem 0 var(--Shadowcolor);
@@ -1036,14 +1051,14 @@ footer {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 1.25rem;
-    margin: 1.5rem 0;
+    gap: 1.5rem;
+    margin: 1.75rem 0;
 }
 
 .footer__social-links a {
     display: grid;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 3.1rem;
+    height: 3.1rem;
     place-items: center;
     border-radius: 50%;
     corner-shape: round;
@@ -1057,8 +1072,8 @@ footer {
 .footer__social-icon {
     position: relative;
     display: block;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.7rem;
+    height: 1.7rem;
 }
 
 .footer__social-icon-fallback {
@@ -1129,13 +1144,13 @@ body.dark-mode .footer__social-icon-image--dark {
     display: flex;
     justify-content: flex-end;
     flex-wrap: wrap;
-    gap: .5rem 1.25rem;
-    margin: 0 0 1rem;
+    gap: .6rem 1.5rem;
+    margin: 0 0 1.2rem;
 }
 
 .footer__links a {
     color: var(--Subtlecolor);
-    font-size: .85rem;
+    font-size: .9rem;
     text-decoration: none;
     transition: color .2s ease;
 }
@@ -1146,8 +1161,8 @@ body.dark-mode .footer__social-icon-image--dark {
 }
 
 .footer__logo {
-    width: 30%;
-    margin: 1rem auto;
+    width: 35%;
+    margin: 1.2rem auto;
 }
 
 .footer__logo img {
@@ -1156,11 +1171,11 @@ body.dark-mode .footer__social-icon-image--dark {
 }
 
 .footer__copyright {
-    margin: 1rem -1rem -1rem;
-    padding: .75rem 1rem;
+    margin: 1.2rem -1.2rem -1.2rem;
+    padding: .9rem 1.2rem;
     background-color: var(--themecolor-100);
     color: var(--textcolor);
-    font-size: .8rem;
+    font-size: .85rem;
     text-align: center;
 }
 
@@ -1182,7 +1197,7 @@ body.dark-mode .footer__copyright {
     }
 
     .footer__logo {
-        width: 40%;
+        width: 46%;
     }
 }
 
@@ -1206,7 +1221,7 @@ body.dark-mode .footer__copyright {
     }
 
     .footer__logo {
-        width: 45%;
+        width: 72%;
     }
 
     .category {
@@ -1276,7 +1291,7 @@ body.dark-mode .footer__copyright {
     }
 
     .footer__logo {
-        width: 60%;
+        width: 92%;
     }
 
     a.list__hover-item {

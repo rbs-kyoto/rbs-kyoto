@@ -1,0 +1,111 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}ドキュメント{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-list-section">
+    <div class="section-heading">
+        <h2 class="heading">Documents</h2>
+        <div class="documents-list__create-links">
+            <a class="section-heading__link page-control-style-forward" href="{% url 'documents:document_create' %}{% if selected_folder %}?folder={{ selected_folder.pk }}{% endif %}">新規作成</a>
+        </div>
+    </div>
+    <form class="documents-list__search" method="get">
+        {% if selected_folder %}<input type="hidden" name="folder" value="{{ selected_folder.pk }}">{% endif %}
+        {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag.pk }}">{% endif %}
+        <input class="documents-list__search-input" type="search" name="q" value="{{ query }}" placeholder="タイトル・本文・タグ・フォルダで検索">
+        <button class="common-style white" type="submit">検索</button>
+    </form>
+
+    <div class="documents-list__layout">
+        <aside class="documents-list__sidebar">
+            <h3 class="documents-list__sidebar-heading">フォルダ</h3>
+            <ul class="documents-list__nav">
+                <li{% if not selected_folder and not selected_tag %} class="is-selected"{% endif %}>
+                    <a href="{% url 'documents:document_list' %}"{% if not selected_folder and not selected_tag %} aria-current="page"{% endif %}>すべて</a>
+                </li>
+                {% for folder in folders %}
+                <li{% if selected_folder.pk == folder.pk %} class="is-selected"{% endif %}>
+                    <a href="{% url 'documents:document_list' %}?folder={{ folder.pk }}"{% if selected_folder.pk == folder.pk %} aria-current="page"{% endif %}>{{ folder.name }}</a>
+                    {% if folder.owner_id == user.pk %}
+                    <a class="documents-list__nav-manage" href="{% url 'documents:folder_manage' folder.pk %}">共有・設定</a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <form class="documents-list__folder-create" method="post" action="{% url 'documents:folder_create' %}">
+                {% csrf_token %}
+                <input type="text" name="name" placeholder="新しいフォルダ" maxlength="100" required>
+                <button class="common-style white" type="submit">追加</button>
+            </form>
+
+            {% if can_manage_shared_assets %}
+            <h3 class="documents-list__sidebar-heading">共通素材</h3>
+            <ul class="documents-list__nav">
+                <li>
+                    <a href="{% url 'documents:shared_asset_manage' %}">png / svg を登録する</a>
+                </li>
+            </ul>
+            {% endif %}
+
+            {% if tags %}
+            <h3 class="documents-list__sidebar-heading">タグ</h3>
+            <ul class="documents-list__nav">
+                {% for tag in tags %}
+                <li{% if selected_tag.pk == tag.pk %} class="is-selected"{% endif %}>
+                    <a href="{% url 'documents:document_list' %}?tag={{ tag.pk }}"{% if selected_tag.pk == tag.pk %} aria-current="page"{% endif %}>#{{ tag.name }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </aside>
+
+        <div class="documents-list__items">
+            {% if selected_folder or selected_tag or query %}
+            <p class="documents-list__filter-note">
+                {% if selected_folder %}フォルダ「{{ selected_folder.name }}」{% endif %}
+                {% if selected_tag %}タグ「#{{ selected_tag.name }}」{% endif %}
+                {% if query %}「{{ query }}」の検索結果{% endif %}
+                <a href="{% url 'documents:document_list' %}">絞り込みを解除</a>
+            </p>
+            {% endif %}
+            <ul>
+            {% for document in documents %}
+            <li class="documents-list__element">
+            <a class="documents-list__item" href="{% url 'documents:document_detail' document.pk %}">
+                <div class="documents-list__content">
+                    <h3 class="documents-list__title">{{ document.title }}</h3>
+                    <span class="documents-list__date">
+                        {{ document.updated_at|date:"Y.m.d" }} 更新
+                        ・{{ document.get_kind_display }}
+                        {% if document.folder %}・{{ document.folder.name }}{% endif %}
+                        {% for tag in document.tags.all %}・#{{ tag.name }}{% endfor %}
+                    </span>
+                </div>
+                {% if document.club_permission != "none" or document.folder.club_permission != "none" %}
+                <span class="documents-list__badge">部員公開</span>
+                {% elif document.owner_id == user.pk %}
+                <span class="documents-list__badge">非公開</span>
+                {% else %}
+                <span class="documents-list__badge">共有</span>
+                {% endif %}
+                <span class="documents-list__link">開く</span>
+            </a>
+            </li>
+            {% empty %}
+            <li class="documents-list__empty">ドキュメントはありません。</li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="page_control">
+        <a class="page-control-style-back" href="{% url 'main:index' %}">
+            ホームへ
+        </a>
+    </div>
+</section>
+
+{% endblock %}

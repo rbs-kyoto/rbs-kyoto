@@ -1,0 +1,132 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}{% if document %}ドキュメントを編集{% else %}ドキュメントを作成{% endif %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-form-section">
+    <h2 class="heading">
+        {% if document %}ドキュメントを編集{% else %}ドキュメントを作成{% endif %}
+    </h2>
+
+    {% if error %}
+    <p class="documents-form__error">{{ error }}</p>
+    {% endif %}
+
+    <form class="documents-form" method="post" id="documents-form">
+        {% csrf_token %}
+        <div class="documents-form__field">
+            <label for="id_title">タイトル</label>
+            <input class="documents-form__input" type="text" id="id_title" name="title" value="{{ title_value }}" required>
+        </div>
+
+        <div class="documents-form__field">
+            <div class="theme-toggle documents-mode-toggle" role="group" aria-label="形式">
+                <button type="button" class="theme-toggle__option" data-mode="text"{% if document and kind_value != "text" %} disabled{% endif %} aria-pressed="{% if kind_value == "text" %}true{% else %}false{% endif %}">プレーンテキスト</button>
+                <button type="button" class="theme-toggle__option" data-mode="normal"{% if document and kind_value != "normal" %} disabled{% endif %} aria-pressed="{% if kind_value == "normal" %}true{% else %}false{% endif %}">Markdown</button>
+                <button type="button" class="theme-toggle__option" data-mode="latex"{% if document and kind_value != "latex" %} disabled{% endif %} aria-pressed="{% if kind_value == "latex" %}true{% else %}false{% endif %}">LuaLaTeX</button>
+            </div>
+            <input type="hidden" name="kind" id="documents-kind" value="{{ kind_value }}">
+        </div>
+
+        <div class="documents-form__field" id="documents-plain-field" data-mode-field="text" {% if kind_value != "text" %}hidden{% endif %}>
+            <textarea class="documents-form__input documents-form__textarea documents-plain-text" id="id_plain_text" name="plain_text" rows="24" spellcheck="false" aria-label="プレーンテキスト">{{ plain_text_value }}</textarea>
+        </div>
+
+        <div class="documents-form__field" id="documents-body-field" data-mode-field="normal" {% if kind_value != "normal" %}hidden{% endif %}>
+            <div class="documents-editor" data-document-id="{% if document %}{{ document.pk }}{% endif %}">
+                <div class="documents-editor__toolbar" role="toolbar" aria-label="書式">
+                    <button type="button" data-command="h1">見出し1</button>
+                    <button type="button" data-command="h2">見出し2</button>
+                    <button type="button" data-command="h3">見出し3</button>
+                    <button type="button" data-command="paragraph">本文</button>
+                    <span class="documents-editor__toolbar-separator"></span>
+                    <button type="button" data-command="bold"><strong>B</strong></button>
+                    <button type="button" data-command="italic"><em>I</em></button>
+                    <button type="button" data-command="strike"><s>S</s></button>
+                    <button type="button" data-command="code">コード</button>
+                    <button type="button" data-command="link">リンク</button>
+                    <span class="documents-editor__toolbar-separator"></span>
+                    <button type="button" data-command="bulletList">箇条書き</button>
+                    <button type="button" data-command="orderedList">番号付き</button>
+                    <button type="button" data-command="blockquote">引用</button>
+                    <button type="button" data-command="codeBlock">コードブロック</button>
+                    <button type="button" data-command="horizontalRule">区切り線</button>
+                    <span class="documents-editor__toolbar-separator"></span>
+                    <button type="button" data-command="table">表</button>
+                    <button type="button" data-command="image">画像</button>
+                </div>
+                <div class="documents-editor__body documents-detail__content"
+                     id="documents-editor" contenteditable="true" role="textbox" aria-multiline="true">{{ markdown_html_value|safe }}</div>
+                <input type="file" id="documents-editor-image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+                <p class="documents-editor__status" id="documents-editor-status" aria-live="polite"></p>
+            </div>
+            <input type="hidden" name="content_json" id="documents-content-json">
+        </div>
+
+        <div class="documents-form__field" id="documents-latex-field" data-mode-field="latex" {% if kind_value != "latex" %}hidden{% endif %}>
+            <textarea class="documents-form__input documents-form__textarea documents-latex-source" id="id_latex_source" name="latex_source" rows="24" spellcheck="false" aria-label="LuaLaTeXソース">{{ latex_source_value }}</textarea>
+        </div>
+
+        <div class="documents-form__field">
+            <label for="id_folder">フォルダ</label>
+            <select class="documents-form__input" id="id_folder" name="folder">
+                <option value="">フォルダなし</option>
+                {% for folder in folders %}
+                <option value="{{ folder.pk }}" {% if selected_folder_id == folder.pk|stringformat:"s" %}selected{% endif %}>{{ folder.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="documents-form__field">
+            <label for="id_tags">タグ（カンマ区切り）</label>
+            <input class="documents-form__input" type="text" id="id_tags" name="tags" value="{{ tags_text }}">
+        </div>
+
+        <div class="documents-form__footer">
+            {% if document %}
+            <a class="common-style white" href="{% url 'documents:document_detail' document.pk %}">キャンセル</a>
+            {% else %}
+            <a class="common-style white" href="{% url 'documents:document_list' %}">キャンセル</a>
+            {% endif %}
+            <button class="common-style reverse" type="submit">保存</button>
+        </div>
+    </form>
+
+    {% if document and document.owner_id == user.pk %}
+    <div class="documents-form__delete">
+        <a class="documents-form__delete-link" href="{% url 'documents:document_delete' document.pk %}">このドキュメントを削除する</a>
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'main/js/documents_editor.js' %}" defer></script>
+<script>
+// base.html の extra_js は head 内にあるため、本文が解析される前に
+// 実行される。DOM ができてから初期化しないとボタンが掴めない。
+document.addEventListener('DOMContentLoaded', function () {
+    var buttons = document.querySelectorAll('.documents-mode-toggle [data-mode]');
+    var fields = document.querySelectorAll('[data-mode-field]');
+    var kindInput = document.getElementById('documents-kind');
+    if (!buttons.length || !kindInput) return;
+    function apply(mode) {
+        kindInput.value = mode;
+        buttons.forEach(function (button) {
+            button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
+        });
+        fields.forEach(function (field) {
+            field.hidden = field.dataset.modeField !== mode;
+        });
+    }
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () { apply(button.dataset.mode); });
+    });
+    apply(kindInput.value);
+});
+</script>
+{% endblock %}

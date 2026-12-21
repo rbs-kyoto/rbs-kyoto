@@ -39,10 +39,74 @@ class Category(models.Model):
         return self.name
 
 
+class SiteLogoSettings(models.Model):
+    # ヘッダー／フッターの標準ロゴ（1件だけ使うシングルトン）
+
+    header_image_light = models.FileField(
+        "ヘッダーロゴ画像（標準・ライト用）",
+        upload_to="header-logos/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text="SVG可。期間限定ヘッダーロゴが無い期間に表示します。空欄の場合は表示しません。",
+    )
+    header_image_dark = models.FileField(
+        "ヘッダーロゴ画像（標準・ダーク用）",
+        upload_to="header-logos/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text="空欄の場合はライト用を使います。ライト用が空欄でこちらだけ登録した場合は、こちらを両モードで使います。",
+    )
+    footer_image_light = models.FileField(
+        "フッターロゴ画像（標準・ライト用）",
+        upload_to="footer-logos/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text="SVG可。空欄の場合は表示しません。",
+    )
+    footer_image_dark = models.FileField(
+        "フッターロゴ画像（標準・ダーク用）",
+        upload_to="footer-logos/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text="空欄の場合はライト用を使います。ライト用が空欄でこちらだけ登録した場合は、こちらを両モードで使います。",
+    )
+
+    class Meta:
+        verbose_name = "ヘッダー・フッター標準ロゴ"
+        verbose_name_plural = "ヘッダー・フッター標準ロゴ"
+
+    def __str__(self):
+        return "ヘッダー・フッター標準ロゴ"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        return None
+
+
 class HeaderLogoSchedule(models.Model):
     image = models.FileField(
-        "ロゴ画像",
+        "ヘッダーロゴ画像（期間限定）",
         upload_to="header-logos/",
+        help_text="SVG可。指定期間中だけ、標準ヘッダーロゴの代わりに表示します。",
         validators=[
             FileExtensionValidator(
                 ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
@@ -54,8 +118,8 @@ class HeaderLogoSchedule(models.Model):
 
     class Meta:
         ordering = ["starts_on", "pk"]
-        verbose_name = "ヘッダーロゴ"
-        verbose_name_plural = "ヘッダーロゴ"
+        verbose_name = "ヘッダーロゴ（期間限定）"
+        verbose_name_plural = "ヘッダーロゴ（期間限定）"
 
     def __str__(self):
         return f"{self.starts_on:%Y/%m/%d}〜{self.ends_on:%Y/%m/%d}"
@@ -219,3 +283,11 @@ class FooterSocialLink(models.Model):
     @property
     def has_hover_icon(self):
         return bool(self.hover_icon)
+
+
+# VIページDB管理用モデル（2026-12-21）
+from .vi_models import (  # noqa: E402,F401
+    VisualIdentityLogotype,
+    VisualIdentityPage,
+    VisualIdentityRule,
+)

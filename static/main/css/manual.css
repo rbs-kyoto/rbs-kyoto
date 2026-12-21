@@ -36,6 +36,10 @@
     text-decoration: underline;
 }
 
+li.manual-list__element {
+    border-bottom: var(--Bordercolor) solid .1rem;
+}
+
 .manual-list__item {
     display: flex;
     align-items: center;
@@ -44,7 +48,6 @@
     padding: 1.25rem 1rem;
     border-radius: .2rem;
     corner-shape: superellipse(1.4);
-    border-bottom: var(--Bordercolor) solid .1rem;
     transition: all .3s;
 }
 
@@ -84,7 +87,7 @@ a.manual-list__item:hover .manual-list__badge {
 
 .manual-list__badge {
     flex: 0 0 auto;
-    color: var(--Red-300);
+    color: var(--themecolor-700);
     font-size: .85rem;
     transition: color .3s;
 }

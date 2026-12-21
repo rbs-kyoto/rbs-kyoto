@@ -116,8 +116,6 @@ class NewsListTests(TestCase):
 
         self.assertContains(response, 'data-theme-mode="light"')
         self.assertContains(response, 'data-theme-mode="dark"')
-        self.assertContains(response, "rbs-dark.svg")
-        self.assertContains(response, "login-dark.svg")
 
 
 class AboutPageTests(TestCase):
@@ -140,6 +138,19 @@ class AboutPageTests(TestCase):
             response.content.index(b"data-logo-stage"),
             response.content.index(b"about-intro-title"),
         )
+
+
+class VisualIdentityPageTests(TestCase):
+    def test_vi_page_is_public_and_shows_logotypes(self):
+        response = self.client.get(reverse("main:vi"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ビジュアルアイデンティティ")
+        self.assertNotContains(response, "Visual Identity Guidelines")
+        self.assertNotContains(response, "Logotype</h2>")
+        self.assertNotContains(response, "Rules for Using the Logotype")
+        self.assertNotContains(response, "Applying to Use the Logotype")
+        self.assertContains(response, reverse("main:vi"))
 
 
 class FooterAndSitePageTests(TestCase):
@@ -246,7 +257,7 @@ class HeaderLogoScheduleTests(TestCase):
 
         response = self.client.get(reverse("main:index"))
 
-        self.assertContains(response, 'data-theme-light-src="/static/main/img/rbs.svg"')
+        self.assertNotContains(response, 'global-header-logo')
         self.assertNotContains(response, logo.image.url)
 
     def test_schedule_rejects_reversed_and_overlapping_periods(self):

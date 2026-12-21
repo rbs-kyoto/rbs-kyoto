@@ -34,6 +34,11 @@ APPS = [
         "url_name": "revise:index",
     },
     {
+        "title": "Documents",
+        "description": "文書の作成・共有",
+        "url_name": "documents:document_list",
+    },
+    {
         "title": "Places",
         "description": "場所マスターの管理(予定・機材の保管場所)",
         "url_name": "places:list",
@@ -79,6 +84,10 @@ def index(request):
 
 def about(request):
     return render(request, "main/about.html")
+
+
+def vi(request):
+    return render(request, "main/vi.html")
 
 
 def site_page(request, slug):
@@ -146,3 +155,7 @@ def news_edit(request, pk):
         form = NewsForm(instance=news)
 
     return render(request, "main/news_form.html", {"form": form, "news": news})
+
+
+# VIページはDB管理版ビューを使う（2026-12-21）
+from .vi_views import vi, vi_download_zip  # noqa: E402,F401,F811

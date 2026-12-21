@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#620610">
+    <meta name="theme-color" content="#819b37">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="rbs京都">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -39,13 +39,13 @@
     <header class="global-header">
         <nav class="global-header__nav">
             <a class="global-header__nav__link" href="{% url 'main:index' %}">
-                <img
+                {% if header_logo_url %}<img
                     class="global-header-logo"
                     src="{{ header_logo_url }}"
                     data-theme-light-src="{{ header_logo_url }}"
                     data-theme-dark-src="{{ header_logo_dark_url }}"
                     alt="rbs"
-                >
+                >{% endif %}
             </a>
         </nav>
         <div class="global-header__controls">
@@ -73,30 +73,18 @@
                 {% if is_club_member %}
                     <a href="{% url 'schedule:calendar' %}">Schedule</a>
                     <a href="{% url 'revise:index' %}">Revise</a>
-                    {% comment %} {% if is_revise_proofreader %}
-                        <a href="{% url 'revise:pairs' %}">承認キュー</a>
-                    {% endif %} {% endcomment %}
+                    <a href="{% url 'documents:document_list' %}">Documents</a>
                 {% endif %}
             </nav>
         </div>
         {% if user.is_authenticated %}
         <a class="global-header__login" href="{% url 'accounts:mypage' %}">
-            <img
-                src="{% static 'main/img/person.svg' %}"
-                data-theme-light-src="{% static 'main/img/person.svg' %}"
-                data-theme-dark-src="{% static 'main/img/person-dark.svg' %}"
-                alt=""
-            >
-            <span>mypage</span> 
+            <svg class="global-header__login-icon" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-240v-32q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v32q0 33-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Zm80 0h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 400-640t23.5 56.5Q447-560 480-560t56.5-23.5ZM480-640Zm0 400Z"/></svg>
+            <span>mypage</span>
         </a>
         {% else %}
         <a class="global-header__login" href="{% url 'accounts:login' %}">
-            <img
-                src="{% static 'main/img/login.svg' %}"
-                data-theme-light-src="{% static 'main/img/login.svg' %}"
-                data-theme-dark-src="{% static 'main/img/login-dark.svg' %}"
-                alt=""
-            >
+            <svg class="global-header__login-icon" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-120v-80h280v-560H480v-80h280q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H480Zm-80-160-55-58 102-102H120v-80h327L345-622l55-58 200 200-200 200Z"/></svg>
             <span>login</span>
         </a> {% endif %}
     </header>
@@ -104,15 +92,15 @@
     {% block content %}{% endblock %}
     </main>
     <footer>
-        <div class="footer__logo">
+        {% if footer_logo_url %}<div class="footer__logo">
             <img
                 class="global-header-logo"
-                src="{% static 'main/img/rbs_long.svg' %}"
-                data-theme-light-src="{% static 'main/img/rbs_long.svg' %}"
-                data-theme-dark-src="{% static 'main/img/rbs_long-dark.svg' %}"
+                src="{{ footer_logo_url }}"
+                data-theme-light-src="{{ footer_logo_url }}"
+                data-theme-dark-src="{{ footer_logo_dark_url }}"
                 alt="rbs京都"
             >
-        </div>
+        </div>{% endif %}
         <nav class="footer__social-links" aria-label="公式SNS">
             {% for social_link in footer_social_links %}
             <a href="{{ social_link.url }}" aria-label="{{ social_link.label }}" target="_blank" rel="noopener noreferrer">
@@ -131,6 +119,7 @@
             {% endfor %}
         </nav>
         <nav class="footer__links" aria-label="サイト情報">
+            <a href="{% url 'main:vi' %}">ビジュアルアイデンティティ</a>
             {% for page in footer_site_pages %}
             <a href="{% url 'main:site_page' page.slug %}">{{ page.title }}</a>
             {% endfor %}

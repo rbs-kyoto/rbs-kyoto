@@ -2,12 +2,12 @@
     color-scheme: light;
     font-family: "Comfortaa", "Noto Sans JP", sans-serif;
     font-size: 100%;
-    color: var(--Natural-themecolor, #620610);
+    color: #526912;
     background: var(--Backgroundcolor-light, #f3f5f7);
-    --Natural-themecolor: #620610;
-    --Theme-light: #f8f3f3;
-    --Theme-border: #e2cdcf;
-    --Theme-subtle: #91515c;
+    --Natural-themecolor: #819b37;
+    --Theme-light: #f7f8f3;
+    --Theme-border: #dde2cd;
+    --Theme-subtle: #809151;
 }
 
 * {
@@ -221,7 +221,7 @@ h1 {
 }
 
 .navigation a:first-child:hover {
-    background: #803845;
+    background: #6d8038;
     color: #fff;
 }
 

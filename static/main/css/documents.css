@@ -1,0 +1,785 @@
+/* base.css の p, span { pointer-events: none } が継承され、span/p 内の
+   リンク（新規作成など）がクリックを受けなくなるため、Documents 内の
+   リンクは明示的に有効化する */
+.documents-list-section a,
+.documents-detail-section a,
+.documents-form-section a {
+    pointer-events: auto;
+}
+
+.documents-list-section {
+    width: min(100%, 1000px);
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.documents-list__items {
+    padding: 1rem;
+}
+
+.documents-list__search {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 0 1rem 1rem;
+}
+
+.documents-list__search-input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: .8rem 1rem;
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    background: transparent;
+    color: var(--Textcolor);
+    font: inherit;
+    font-size: .9rem;
+    outline: none;
+    transition: all .3s;
+}
+
+.documents-list__search-input:focus {
+    border-color: var(--Controlfocus);
+}
+
+li.documents-list__element {
+    border-bottom: var(--Bordercolor) solid .1rem;
+}
+
+.documents-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.25rem 1rem;
+    border-radius: .2rem;
+    corner-shape: superellipse(1.4);
+    transition: all .3s;
+}
+
+a.documents-list__item:hover {
+    background-color: var(--Hoverbackground);
+}
+
+a.documents-list__item:hover .documents-list__title,
+a.documents-list__item:hover .documents-list__date,
+a.documents-list__item:hover .documents-list__link,
+a.documents-list__item:hover .documents-list__badge {
+    color: var(--Hovertextcolor);
+}
+
+.documents-list__content {
+    min-width: 0;
+}
+
+.documents-list__title {
+    margin: 0 0 .5rem;
+    font-size: 1.1rem;
+    transition: color .3s;
+}
+
+.documents-list__date {
+    color: var(--Subtlecolor);
+    font-size: .85rem;
+    transition: color .3s;
+}
+
+.documents-list__link {
+    flex: 0 0 auto;
+    color: var(--Textcolor);
+    text-decoration: underline;
+    transition: color .3s;
+}
+
+.documents-list__badge {
+    flex: 0 0 auto;
+    color: var(--themecolor-700);
+    font-size: .85rem;
+    transition: color .3s;
+}
+
+.documents-list__empty {
+    padding: 1rem;
+    color: var(--Subtlecolor);
+}
+
+.documents-detail__header {
+    position: relative;
+}
+
+.documents-detail__edit-link {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: .85rem;
+    color: var(--Subtlecolor);
+    text-decoration: underline;
+    transition: color .3s;
+}
+
+.documents-detail__edit-link:hover {
+    color: var(--Textcolor);
+}
+
+.documents-form-section {
+    width: min(100%, 800px);
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.documents-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.documents-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.documents-form__field label {
+    color: var(--Textcolor);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.documents-form__field .documents-form__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: .8rem 1rem;
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    background: transparent;
+    color: var(--Textcolor);
+    font: inherit;
+    font-size: .9rem;
+    outline: none;
+    transition: all .3s;
+}
+
+.documents-form__field .documents-form__input:focus {
+    border-color: var(--Controlfocus);
+}
+
+.documents-form__textarea {
+    font-family: "BIZ UDGothic", monospace;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.documents-form__footer {
+    display: flex;
+    justify-content: space-between;
+}
+
+.documents-form__delete {
+    margin-top: 2rem;
+    text-align: right;
+}
+
+.documents-form__delete-link {
+    color: var(--Red-300);
+    font-size: .85rem;
+    text-decoration: underline;
+}
+
+.documents-delete__message {
+    margin-top: 1.5rem;
+    line-height: 1.9;
+}
+
+.documents-detail-section {
+    width: min(100%, 1000px);
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.documents-detail-section__wrapper {
+    padding: 2rem;
+}
+
+.documents-detail__header {
+    position: relative;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: var(--Bordercolor) solid .1rem;
+}
+
+.documents-detail__title {
+    margin: 0 0 .5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.documents-detail__date {
+    color: var(--Subtlecolor);
+    font-size: .85rem;
+}
+
+.documents-detail__content {
+    line-height: 1.9;
+}
+
+.documents-detail__content h1,
+.documents-detail__content h2,
+.documents-detail__content h3 {
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    font-family: "Comfortaa", "Noto Sans JP", sans-serif;
+}
+
+.documents-detail__content p {
+    margin: 0 0 1rem;
+    pointer-events: auto;
+}
+
+.documents-detail__content a {
+    color: var(--Skyblue-400);
+    text-decoration: underline;
+    pointer-events: auto;
+}
+
+.documents-detail__content ul,
+.documents-detail__content ol {
+    margin: 0 0 1rem;
+    padding-left: 1.5rem;
+    list-style: revert;
+}
+
+.documents-detail__content code {
+    padding: .1rem .4rem;
+    background-color: var(--Codebackground);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+}
+
+.documents-detail__content pre {
+    padding: 1rem;
+    overflow-x: auto;
+    background-color: var(--Codebackground);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+}
+
+.documents-detail__content pre code {
+    padding: 0;
+    background-color: transparent;
+}
+
+.documents-detail__content blockquote {
+    margin: 0 0 1rem;
+    padding: .5rem 1rem;
+    border-left: .2rem solid var(--Bordercolor);
+    color: var(--Subtlecolor);
+}
+
+.documents-detail__content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+}
+
+@media (max-width: 600px) {
+    .documents-list__item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: .75rem;
+    }
+}
+
+/* --- 第1段: フォルダ・タグ・共有・エディタ --- */
+
+.documents-list__layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.documents-list__sidebar {
+    padding: 1.25rem 1rem 1.5rem;
+}
+
+.documents-list__sidebar-heading {
+    margin: 1.75rem 0 .75rem;
+    padding: 0 .8rem;
+    font-size: .9rem;
+}
+
+.documents-list__sidebar-heading:first-child {
+    margin-top: 0;
+}
+
+.documents-list__nav {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.documents-list__nav li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem;
+    padding: 0;
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    transition: background-color .3s;
+}
+
+.documents-list__nav li:hover {
+    background-color: color-mix(in srgb, var(--Codebackground) 55%, transparent);
+}
+
+/* 選択中は左帯や色付き背景を使わず、控えめな背景＋太字だけにする。 */
+.documents-list__nav li.is-selected,
+.documents-list__nav li.is-selected:hover {
+    background-color: var(--Codebackground);
+}
+
+.documents-list__nav a {
+    flex: 1;
+    min-width: 0;
+    padding: .65rem .8rem;
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    color: var(--Textcolor);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color .3s;
+}
+
+.documents-list__nav li.is-selected > a:first-child {
+    font-weight: 700;
+}
+
+.documents-list__nav a:focus-visible {
+    outline: .15rem solid var(--Controlfocus);
+    outline-offset: -.15rem;
+}
+
+.documents-list__nav-manage {
+    flex: 0 0 auto !important;
+    padding: .65rem .8rem .65rem .25rem !important;
+    color: var(--Subtlecolor) !important;
+    font-size: .75rem;
+    text-decoration: underline !important;
+}
+
+.documents-list__folder-create {
+    display: flex;
+    gap: .5rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: .1rem solid var(--Bordercolor);
+}
+
+.documents-list__folder-create input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: .65rem .8rem;
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    background: transparent;
+    color: var(--Textcolor);
+    font: inherit;
+    font-size: .85rem;
+    outline: none;
+}
+
+.documents-list__folder-create button {
+    flex: 0 0 auto;
+    padding: .65rem .8rem;
+}
+
+.documents-list__filter-note {
+    padding: 0 1rem;
+    color: var(--Subtlecolor);
+    font-size: .85rem;
+}
+
+.documents-list__filter-note a {
+    color: var(--Textcolor);
+    text-decoration: underline;
+}
+
+.documents-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: .75rem;
+    font-size: .85rem;
+}
+
+.documents-detail__actions a {
+    color: var(--Subtlecolor);
+    text-decoration: underline;
+    transition: color .3s;
+}
+
+.documents-detail__actions a:hover {
+    color: var(--Textcolor);
+}
+
+.documents-detail__actions .documents-detail__delete-link {
+    color: var(--Red-300);
+}
+
+.documents-detail__header:has(.documents-detail__pdf-download) {
+    padding-right: 4rem;
+}
+
+.documents-detail__pdf-download {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(calc(-50% - .75rem));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--themecolor-200, var(--Hoverbackground));
+    color: var(--Natural-themecolor, var(--Textcolor));
+    text-decoration: none;
+    transition: background-color .3s, color .3s;
+}
+
+body.dark-mode .documents-detail__pdf-download {
+    background: var(--themecolor-950);
+    color: var(--Gray-50);
+}
+
+.documents-detail__pdf-download:hover {
+    background: var(--Hoverbackground);
+    color: var(--Hovertextcolor, var(--Textcolor));
+}
+
+.documents-detail__pdf-download svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+@media (max-width: 600px) {
+
+    .documents-detail__pdf-download {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+}
+
+.documents-detail__content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 1rem;
+}
+
+.documents-detail__content th,
+.documents-detail__content td {
+    border: .1rem solid var(--Bordercolor);
+    padding: .4rem .6rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.documents-table-wrap {
+    overflow-x: auto;
+}
+
+.documents-form__error {
+    color: var(--Red-300);
+    line-height: 1.9;
+}
+
+.documents-form__note {
+    color: var(--Subtlecolor);
+    font-size: .85rem;
+    line-height: 1.8;
+}
+
+.documents-form__delete-button {
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+}
+
+.documents-editor {
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    overflow: hidden;
+}
+
+.documents-editor:focus-within {
+    border-color: var(--Controlfocus);
+}
+
+.documents-editor__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+    padding: .5rem;
+    border-bottom: .1rem solid var(--Bordercolor);
+}
+
+.documents-editor__toolbar button {
+    border: none;
+    background: transparent;
+    color: var(--Textcolor);
+    font: inherit;
+    font-size: .8rem;
+    padding: .35rem .6rem;
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    cursor: pointer;
+    transition: all .3s;
+}
+
+.documents-editor__toolbar button:hover {
+    background-color: var(--Hoverbackground);
+    color: var(--Hovertextcolor);
+}
+
+.documents-editor__toolbar-separator {
+    width: .1rem;
+    align-self: stretch;
+    margin: .2rem .25rem;
+    background-color: var(--Bordercolor);
+}
+
+.documents-editor__body {
+    min-height: 24rem;
+    padding: 1rem;
+    outline: none;
+    overflow-wrap: anywhere;
+}
+
+.documents-editor__body:empty::before,
+.documents-editor__body:has(> p:only-child > br:only-child)::before {
+    content: attr(data-placeholder);
+    color: var(--Subtlecolor);
+    pointer-events: none;
+}
+
+.documents-editor__status {
+    margin: 0;
+    padding: 0 1rem .5rem;
+    color: var(--Red-300);
+    font-size: .85rem;
+}
+
+.documents-editor__status:empty {
+    display: none;
+}
+
+.documents-share__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.documents-share__table td {
+    padding: .4rem .5rem .4rem 0;
+    border-bottom: var(--Bordercolor) solid .1rem;
+    vertical-align: middle;
+}
+
+.documents-share__table td:last-child {
+    width: 10rem;
+}
+
+@media (max-width: 700px) {
+    .documents-list__layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- LaTeX文書 --- */
+
+.documents-form__kind {
+    display: flex;
+    gap: 1.5rem;
+    font-size: .9rem;
+}
+
+.documents-latex-source {
+    min-height: 24rem;
+    font-size: .85rem;
+    tab-size: 4;
+}
+
+.documents-list__create-links {
+    display: flex;
+    gap: 1rem;
+}
+
+/* page-control-style-forward の矢印（::after、幅200px）が隣のリンクに
+   重なってクリックを奪うため、矢印自体はクリックを受けないようにする */
+.documents-list__create-links a::after {
+    pointer-events: none;
+}
+
+.documents-tex__compile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.documents-tex__preview {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    overflow-y: auto;
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    background: #fff;
+}
+
+.documents-pdf__page {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+}
+
+.documents-tex__log,
+.documents-tex__source {
+    margin-top: 1rem;
+    font-size: .85rem;
+}
+
+.documents-tex__log pre,
+.documents-tex__source pre {
+    padding: 1rem;
+    overflow-x: auto;
+    background-color: var(--Codebackground);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+    font-family: "BIZ UDGothic", monospace;
+    font-size: .8rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+
+.documents-attachments {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: .1rem solid var(--Controlborder);
+    border-radius: .75rem;
+    corner-shape: superellipse(1.4);
+}
+
+.documents-attachments__title {
+    margin: 0 0 .5rem;
+    font-size: 1rem;
+}
+
+.documents-attachments__list {
+    margin: 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.documents-attachments__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    padding: .4rem 0;
+    border-bottom: .1rem solid var(--Controlborder);
+}
+
+.documents-attachments__name {
+    font-family: "BIZ UDGothic", monospace;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+
+.documents-attachments__delete {
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: .85rem;
+    color: var(--Red-300);
+    cursor: pointer;
+    padding: 0;
+}
+
+.documents-attachments__upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin-top: .75rem;
+}
+
+.documents-attachments__input {
+    max-width: 100%;
+    font: inherit;
+    font-size: .85rem;
+}
+
+.documents-shared-assets-note {
+    margin-top: 1rem;
+    padding-top: .75rem;
+    border-top: .1rem solid var(--Bordercolor);
+}
+
+.documents-shared-assets-note a {
+    color: var(--Textcolor);
+    text-decoration: underline;
+}
+
+/* --- 3モード切り替え（プレーンテキスト / Markdown / LuaLaTeX） --- */
+/* .documents-form__field の display:flex が hidden 属性に勝って
+   非表示のはずの欄まで出ていたため、hidden を優先させる。 */
+.documents-form__field[hidden] {
+    display: none;
+}
+
+/* 記述モード切り替えは、ライト／ダーク切り替え（.theme-toggle）の
+   クラスをそのまま使う。ボタンの見た目（選択時の背景色・文字色含む）は
+   base.css 側に任せ、ここでは上書きしない。
+   以前ここで background: transparent 等を指定していたため、
+   .theme-toggle__option[aria-pressed="true"] の選択色が消えていた。 */
+.documents-mode-toggle {
+    align-self: flex-start;
+    margin-top: 0;
+}
+
+/* 編集時は継承したモード以外を選択不可にしてグレーアウトする。 */
+.documents-mode-toggle .theme-toggle__option:disabled {
+    color: var(--Gray-500, var(--Subtlecolor));
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.documents-plain-text {
+    min-height: 24rem;
+    font-size: .9rem;
+}
+
+.documents-detail__plain {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

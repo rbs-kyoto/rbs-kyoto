@@ -1,0 +1,56 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}共有する{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-form-section">
+    <h2 class="heading">「{{ target.title }}」を共有する</h2>
+
+    <form class="documents-form" method="post">
+        {% csrf_token %}
+        <div class="documents-form__field">
+            <label for="id_club_permission">部員全員</label>
+            <select class="documents-form__input" id="id_club_permission" name="club_permission">
+                {% for value, label in permission_choices %}
+                <option value="{{ value }}" {% if target.club_permission == value %}selected{% endif %}>
+                    {% if value == "none" %}公開しない{% elif value == "view" %}閲覧できる{% else %}編集できる{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="documents-form__field">
+            <label>特定の人</label>
+            <table class="documents-share__table">
+                <tbody>
+                    {% for member in members %}
+                    <tr>
+                        <td>{{ member.name }}</td>
+                        <td>
+                            <select class="documents-form__input" name="permission_{{ member.user.pk }}" aria-label="{{ member.name }}への権限">
+                                {% for value, label in permission_choices %}
+                                <option value="{{ value }}" {% if member.permission == value %}selected{% endif %}>
+                                    {% if value == "none" %}共有しない{% elif value == "view" %}閲覧{% else %}編集{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td>共有できる部員がいません。</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="documents-form__footer">
+            <a class="common-style white" href="{% url 'documents:document_detail' target.pk %}">キャンセル</a>
+            <button class="common-style reverse" type="submit">保存</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}
