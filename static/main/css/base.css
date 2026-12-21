@@ -142,6 +142,7 @@
     --Buttonhoverborder: var(--themecolor-400);
     --Controlhoverbackground: var(--themecolor-50);
     --Controlhoverborder: var(--themecolor-300);
+    --Toggleoptioncolor: var(--themecolor-900);
     --Controlbackground: var(--Natural-white);
     --Controlborder: var(--themecolor-300);
     --Controlfocus: var(--Skyblue-500);
@@ -168,6 +169,7 @@ body.dark-mode {
     --Buttonhoverborder: var(--themecolor-900);
     --Controlhoverbackground: var(--Gray-800);
     --Controlhoverborder: var(--themecolor-700);
+    --Toggleoptioncolor: var(--Gray-500);
     --Controlbackground: var(--Gray-900);
     --Controlborder: var(--Gray-600);
     --Controlfocus: var(--Gray-50);
@@ -568,7 +570,7 @@ header.global-header {
     padding: .3rem .6rem;
     border-radius: .35rem;
     corner-shape: superellipse(1.4);
-    color: var(--Subtlecolor);
+    color: var(--Toggleoptioncolor);
     font: inherit;
     font-size: .7rem;
     transition: color .2s, background-color .2s;
@@ -576,7 +578,7 @@ header.global-header {
 
 .theme-toggle__option[aria-pressed="true"] {
     background: var(--themecolor-200);
-    color: var(--Natural-themecolor);
+    color: var(--themecolor-950);
 }
 
 body.dark-mode .theme-toggle__option[aria-pressed="true"] {
