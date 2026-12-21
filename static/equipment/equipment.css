@@ -510,8 +510,8 @@ body.dark-mode .equipment__status--unregistered {
 }
 
 .equipment input[type="file"]::file-selector-button:hover {
-    border-color: var(--themecolor-300);
-    background: var(--themecolor-50);
+    border-color: var(--Controlhoverborder);
+    background: var(--Controlhoverbackground);
 }
 
 .equipment__button {

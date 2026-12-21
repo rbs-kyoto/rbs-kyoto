@@ -288,7 +288,7 @@
 .error-preview-options a:hover {
     transform: translateY(-.1rem);
     border-color: var(--Natural-themecolor);
-    background: var(--themecolor-50);
+    background: var(--Controlhoverbackground);
 }
 
 .error-preview-options a span {

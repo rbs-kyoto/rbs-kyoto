@@ -7,6 +7,7 @@ from .models import (
     Category,
     FooterSocialLink,
     HeaderLogoSchedule,
+    SiteLogoSettings,
     News,
     Pickup,
     SitePage,
@@ -55,6 +56,22 @@ class CategoryAdmin(admin.ModelAdmin):
     ordering = ("order", "name")
 
 
+@admin.register(SiteLogoSettings)
+class SiteLogoSettingsAdmin(admin.ModelAdmin):
+    fieldsets = [
+        ("ヘッダー標準", {"fields": ["header_image_light", "header_image_dark"]}),
+        ("フッター標準", {"fields": ["footer_image_light", "footer_image_dark"]}),
+    ]
+
+    def has_add_permission(self, request):
+        if SiteLogoSettings.objects.exists():
+            return False
+        return super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(HeaderLogoSchedule)
 class HeaderLogoScheduleAdmin(admin.ModelAdmin):
     list_display = ("starts_on", "ends_on", "image")
@@ -84,3 +101,7 @@ class FooterSocialLinkAdmin(admin.ModelAdmin):
     list_display = ("label", "url", "order", "is_active")
     list_editable = ("order", "is_active")
     ordering = ("order",)
+
+
+# VIページDB管理用admin（2026-12-21）
+from . import vi_admin  # noqa: E402,F401

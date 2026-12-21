@@ -8,6 +8,10 @@
     padding: 1rem;
 }
 
+li.news-all__element {
+    border-bottom: var(--Bordercolor) solid .1rem;
+}
+
 .news-all__item {
     display: flex;
     align-items: center;
@@ -15,7 +19,6 @@
     padding: 1.25rem 1rem;
     border-radius: .2rem;
     corner-shape: superellipse(1.4);
-    border-bottom: var(--Bordercolor) solid .1rem;
     transition: all .3s;
 }
 

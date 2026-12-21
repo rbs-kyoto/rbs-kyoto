@@ -49,6 +49,7 @@ urlpatterns = [
     path("schedule/", include("schedule.urls")),
     path("gucchi/", include("gucchi.urls")),
     path("revise/", include("revise.urls")),
+    path("documents/", include("documents.urls")),
     path("places/", include("places.urls")),
     path("api/places/", include("places.api_urls")),
     path("", include("main.urls")),

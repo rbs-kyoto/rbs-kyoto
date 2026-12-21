@@ -1,0 +1,153 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}{{ document.title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-detail-section">
+    <div class="documents-detail-section__wrapper">
+        <div class="documents-detail__header">
+            <h1 class="documents-detail__title">
+                {{ document.title }}
+            </h1>
+            <span class="documents-detail__date">
+                {{ document.updated_at|date:"Y.m.d" }} 更新
+                {% if document.last_editor %}（{{ document.last_editor }}）{% endif %}
+                {% if document.club_permission == "edit" %}・部員全員が編集可
+                {% elif document.club_permission == "view" %}・部員全員に公開
+                {% elif is_owner %}・非公開
+                {% else %}・共有されています{% endif %}
+                {% if document.folder %}・フォルダ「{{ document.folder.name }}」{% endif %}
+                {% for tag in document.tags.all %}・#{{ tag.name }}{% endfor %}
+            </span>
+            <div class="documents-detail__actions">
+                {% if can_edit %}
+                <a href="{% url 'documents:document_edit' document.pk %}">編集する</a>
+                {% endif %}
+                {% if is_owner %}
+                <a href="{% url 'documents:document_share' document.pk %}">共有する</a>
+                {% endif %}
+                {% if document.is_latex %}
+                <a href="{% url 'documents:document_export' document.pk %}">TeX書き出し</a>
+                {% elif document.is_plain_text %}
+                <a href="{% url 'documents:document_export' document.pk %}">テキスト書き出し</a>
+                <a href="{% url 'documents:document_print' document.pk %}" target="_blank" rel="noopener">印刷</a>
+                {% else %}
+                <a href="{% url 'documents:document_export' document.pk %}">Markdown書き出し</a>
+                <a href="{% url 'documents:document_print' document.pk %}" target="_blank" rel="noopener">印刷</a>
+                {% endif %}
+                {% if is_owner %}
+                <a class="documents-detail__delete-link" href="{% url 'documents:document_delete' document.pk %}">削除</a>
+                {% endif %}
+            </div>
+            {% if document.is_latex and document.compiled_pdf %}
+            <a class="documents-detail__pdf-download" href="{% url 'documents:document_pdf' document.pk %}?download=1" aria-label="PDFをダウンロード" title="PDFをダウンロード">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+            </a>
+            {% endif %}
+        </div>
+
+{% if document.is_latex %}
+        <div class="documents-tex">
+            {% if can_edit %}
+            <form class="documents-tex__compile" method="post" action="{% url 'documents:document_compile' document.pk %}">
+                {% csrf_token %}
+                <button class="common-style reverse" type="submit">コンパイル</button>
+                {% if not tex_engine %}
+                <span class="documents-form__error">{{ tex_install_hint }}</span>
+                {% endif %}
+            </form>
+            {% elif not tex_engine %}
+            <p class="documents-form__error">{{ tex_install_hint }}</p>
+            {% endif %}
+
+            {% if document.compile_status == "error" %}
+            <p class="documents-form__error">コンパイルに失敗しました{% if document.compiled_at %}（{{ document.compiled_at|date:"Y.m.d H:i" }}）{% endif %}。</p>
+            {% elif document.compiled_pdf and document.pdf_is_stale %}
+            <p class="documents-form__note">ソースか添付ファイルが変わっています。再コンパイルすると最新のPDFになります。</p>
+            {% else %}
+            <p class="documents-form__note">まだコンパイルされていません。</p>
+            {% endif %}
+
+            {% if document.compiled_pdf %}
+            <div class="documents-tex__preview" data-pdf-preview data-pdf-url="{% url 'documents:document_pdf' document.pk %}?v={{ document.compiled_at|date:'U' }}"></div>
+            <p class="documents-form__note"><a href="{% url 'documents:document_preview' document.pk %}" target="_blank" rel="noopener">PDFだけ表示</a></p>
+            {% endif %}
+
+            <div class="documents-attachments" id="attachments">
+                <h2 class="documents-attachments__title">添付ファイル（フォント・画像など）</h2>
+                {% if attachment_error %}
+                <p class="documents-form__error">{{ attachment_error }}</p>
+                {% endif %}
+                {% if attachments %}
+                <ul class="documents-attachments__list">
+                    {% for attachment in attachments %}
+                    <li class="documents-attachments__item">
+                        <span class="documents-attachments__name">{{ attachment.original_name }}</span>
+                        <span class="documents-form__note">{{ attachment.size_display }}・{{ attachment.uploader }}・{{ attachment.updated_at|date:"Y.m.d" }}</span>
+                        {% if can_edit %}
+                        <form method="post" action="{% url 'documents:attachment_delete' document.pk attachment.pk %}">
+                            {% csrf_token %}
+                            <button class="documents-attachments__delete" type="submit">削除</button>
+                        </form>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="documents-form__note">まだ添付されていません。</p>
+                {% endif %}
+                {% if can_edit %}
+                <form class="documents-attachments__upload" method="post" enctype="multipart/form-data" action="{% url 'documents:attachment_upload' document.pk %}">
+                    {% csrf_token %}
+                    <input class="documents-attachments__input" type="file" name="attachments" accept=".otf,.ttf,.ttc,.png,.jpg,.jpeg,.pdf,.sty,.cls,.bib,.bst,.tex,.def,.txt,.csv,.dat,.tikz" multiple required>
+                    <button class="common-style" type="submit">添付する</button>
+                </form>
+                {% endif %}
+                <p class="documents-form__note documents-shared-assets-note">
+                    共通素材:
+                    {% if shared_assets %}
+                    {% for asset in shared_assets %}<code>{{ asset.name }}</code>{% if not forloop.last %}、{% endif %}{% endfor %}
+                    {% else %}
+                    まだ登録されていません。
+                    {% endif %}
+                    {% if can_manage_shared_assets %}
+                    <a href="{% url 'documents:shared_asset_manage' %}">共通素材を登録する</a>
+                    {% endif %}
+                </p>
+            </div>
+
+            {% if document.compile_log %}
+            <details class="documents-tex__log">
+                <summary>コンパイルログ</summary>
+                <pre>{{ document.compile_log }}</pre>
+            </details>
+            {% endif %}
+
+            <details class="documents-tex__source">
+                <summary>LaTeXソース</summary>
+                <pre>{{ document.latex_source }}</pre>
+            </details>
+        </div>
+        {% elif document.is_plain_text %}
+        <div class="documents-detail__content documents-detail__plain">{{ document.plain_text }}</div>
+        {% else %}
+        <div class="documents-detail__content">{{ document.body_html|safe }}</div>
+        {% endif %}
+    </div>
+    <div class="page_control">
+        <a class="page-control-style-back" href="{% url 'documents:document_list' %}">
+            ドキュメント一覧へ
+        </a>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if document.is_latex and document.compiled_pdf %}
+<script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}"></script>
+{% endif %}
+{% endblock %}

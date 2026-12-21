@@ -1,0 +1,25 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}ドキュメントを削除{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-form-section">
+    <h2 class="heading">ドキュメントを削除</h2>
+
+    <p class="documents-delete__message">
+        「{{ document.title }}」を削除します。この操作は取り消せません。
+    </p>
+
+    <form class="documents-form" method="post">
+        {% csrf_token %}
+        <div class="documents-form__footer">
+            <a class="common-style white" href="{% url 'documents:document_detail' document.pk %}">キャンセル</a>
+            <button class="common-style reverse" type="submit">削除する</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

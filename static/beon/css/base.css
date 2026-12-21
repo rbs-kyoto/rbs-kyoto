@@ -116,22 +116,22 @@
     --Purple-900: #581c87;
     --Purple-950: #3b0764;
 
-    --Natural-themecolor: #620610;
-    --themecolor-50: #f8f3f3;
-    --themecolor-100: #efe6e7;
-    --themecolor-200: #e2cdcf;
-    --themecolor-300: #d2b4b7;
-    --themecolor-400: #c29ba0;
-    --themecolor-500: #b18388;
-    --themecolor-600: #a16a72;
-    --themecolor-700: #91515c;
-    --themecolor-800: #803845;
-    --themecolor-900: #701f2f;
-    --themecolor-950: #691220;
+    --Natural-themecolor: #819b37;
+    --themecolor-50: #f7f8f3;
+    --themecolor-100: #edefe6;
+    --themecolor-200: #dde2cd;
+    --themecolor-300: #cad2b4;
+    --themecolor-400: #b8c29b;
+    --themecolor-500: #a5b183;
+    --themecolor-600: #93a16a;
+    --themecolor-700: #809151;
+    --themecolor-800: #6d8038;
+    --themecolor-900: #5b701f;
+    --themecolor-950: #526912;
     --Natural-accentcolor: #;
     --Backgroundcolor-light: #f3f5f7;
     --Backgroundcolor: var(--Backgroundcolor-light);
-    --Textcolor: var(--Natural-themecolor);
+    --Textcolor: var(--themecolor-950);
     --Surfacecolor: var(--Backgroundcolor);
     --Bordercolor: var(--themecolor-200);
     --Framebordercolor: var(--Gray-300);
@@ -652,9 +652,9 @@ nav.footer-tools,
 nav.footer-tools a {
     min-width: 5.4rem;
     padding: 0.5rem 0.45rem;
-    background: linear-gradient(#f5edee, #d0979e);
-    border: 1px solid #ac656d;
-    color: #47020a;
+    background: linear-gradient(#f3f5ed, #c1d097);
+    border: 1px solid #9aac65;
+    color: #354702;
     font-size: 0.85rem;
     font-weight: 600;
 }

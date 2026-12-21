@@ -1,0 +1,209 @@
+.vi-page {
+    width: min(100% - 2rem, 1000px);
+    margin: 0 auto;
+    padding: clamp(2rem, 6vw, 5rem) 0 clamp(3rem, 8vw, 6rem);
+    color: var(--Textcolor);
+}
+
+.vi-page a {
+    pointer-events: auto;
+}
+
+.vi-section-label {
+    margin-bottom: 1rem;
+    color: var(--Subtlecolor);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+}
+
+.vi-hero {
+    padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
+    border-bottom: .1rem solid var(--Bordercolor);
+}
+
+.vi-hero h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -.05em;
+    line-height: 1.4;
+}
+
+.vi-hero__lead {
+    max-width: 42rem;
+    margin: 1.5rem 0 0;
+    color: var(--Subtlecolor);
+    font-size: clamp(.95rem, 1.4vw, 1.1rem);
+    line-height: 2;
+}
+
+.vi-hero__logo {
+    display: grid;
+    place-items: center;
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    padding: clamp(2rem, 6vw, 4rem);
+    border: .1rem solid var(--Bordercolor);
+    border-radius: 1.25rem;
+    corner-shape: superellipse(1.4);
+    background: var(--Surfacecolor);
+    background-image: linear-gradient(145deg, var(--themecolor-50), transparent 65%);
+}
+
+body.dark-mode .vi-hero__logo {
+    background-image: none;
+}
+
+.vi-hero__logo img {
+    width: min(100%, 560px);
+    height: auto;
+}
+
+.vi-section {
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.vi-section__heading {
+    margin-bottom: 1.75rem;
+}
+
+.vi-section__heading h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -.03em;
+    line-height: 1.5;
+}
+
+.vi-download {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border: .1rem solid var(--Bordercolor);
+    border-radius: 1.25rem;
+    corner-shape: superellipse(1.4);
+    background: var(--Surfacecolor);
+}
+
+.vi-download__text h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.vi-download__text p {
+    margin: .5rem 0 0;
+    color: var(--Subtlecolor);
+    line-height: 1.8;
+}
+
+.vi-download__link {
+    flex: 0 0 auto;
+}
+
+.vi-logotypes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.vi-logotype {
+    margin: 0;
+    overflow: hidden;
+    border: .1rem solid var(--Bordercolor);
+    border-radius: 1.25rem;
+    corner-shape: superellipse(1.4);
+    background: var(--Surfacecolor);
+}
+
+.vi-logotype__stage {
+    display: grid;
+    place-items: center;
+    min-height: 190px;
+    padding: 2rem 1.5rem;
+    background: var(--Controlbackground);
+}
+
+.vi-logotype__stage img {
+    max-width: 100%;
+    max-height: 120px;
+}
+
+.vi-logotype figcaption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-top: .1rem solid var(--Bordercolor);
+}
+
+.vi-logotype__name {
+    font-weight: 700;
+}
+
+.vi-logotype__note {
+    color: var(--Subtlecolor);
+    font-size: .8rem;
+}
+
+.vi-rules {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: vi-rule;
+}
+
+.vi-rules li {
+    position: relative;
+    padding: 1.25rem 1rem 1.25rem 4.5rem;
+    border-bottom: .1rem solid var(--Bordercolor);
+    line-height: 1.9;
+    counter-increment: vi-rule;
+}
+
+.vi-rules li:first-child {
+    border-top: .1rem solid var(--Bordercolor);
+}
+
+.vi-rules li::before {
+    position: absolute;
+    top: 1.35rem;
+    left: 1rem;
+    color: var(--Subtlecolor);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    content: counter(vi-rule, decimal-leading-zero);
+}
+
+@media (max-width: 800px) {
+    .vi-logotypes {
+        grid-template-columns: 1fr;
+    }
+
+    .vi-logotype__stage {
+        min-height: 150px;
+    }
+
+}
+
+@media (max-width: 600px) {
+    .vi-download {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vi-rules li {
+        padding-left: 3.5rem;
+    }
+}
+
+/* VI一括ダウンロード（ZIP）ボタン並び（2026-12-21） */
+.vi-download__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    justify-content: flex-end;
+}

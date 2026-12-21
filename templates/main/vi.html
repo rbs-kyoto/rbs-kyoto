@@ -1,0 +1,121 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}Visual Identity{% endblock %}
+{% block description %}rbs京都のロゴとビジュアルアイデンティティについてご紹介します。{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/vi.css' %}">{% endblock %}
+
+{% block content %}
+<div class="vi-page">
+    {% if vi_has_hero %}
+    <header class="vi-hero">
+        <h1>Visual Identity</h1>
+        {% if vi_intro %}<p class="vi-hero__lead">{{ vi_intro|linebreaksbr }}</p>{% endif %}
+        {% if vi_hero_light_url %}
+        <div class="vi-hero__logo" aria-hidden="true">
+            <img
+                src="{{ vi_hero_light_url }}"
+                data-theme-light-src="{{ vi_hero_light_url }}"
+                data-theme-dark-src="{{ vi_hero_dark_url }}"
+                alt=""
+            >
+        </div>
+        {% endif %}
+    </header>
+    {% endif %}
+
+    {% if vi_section_numbers.guidelines %}
+    <section class="vi-section" id="visual-identity-guidelines" aria-labelledby="vi-guidelines-title">
+        <div class="vi-section__heading">
+            {% if vi_section_numbers.guidelines %}<div class="vi-section-label">{{ vi_section_numbers.guidelines }} / GUIDELINES</div>{% endif %}
+            <h2 id="vi-guidelines-title">Visual Identity Guidelines</h2>
+        </div>
+        <div class="vi-download">
+            {% if vi_guideline_text %}
+            <div class="vi-download__text">
+                <h3>Guidelines</h3>
+                <p>{{ vi_guideline_text|linebreaksbr }}</p>
+            </div>
+            {% endif %}
+            {% if vi_guideline_pdf_url or vi_has_zip %}
+            <div class="vi-download__actions">
+            {% if vi_guideline_pdf_url %}
+            <a class="common-style reverse vi-download__link" href="{{ vi_guideline_pdf_url }}" download{% if vi_guideline_pdf_download_name %}="{{ vi_guideline_pdf_download_name }}"{% endif %}>
+                PDFをダウンロード
+            </a>
+            {% endif %}
+            {% if vi_has_zip %}
+            <a class="common-style vi-download__link" href="{% url 'main:vi_download' %}">
+                一括ダウンロード（ZIP）
+            </a>
+            {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if vi_logotypes %}
+    <section class="vi-section" aria-labelledby="vi-logotype-title">
+        <div class="vi-section__heading">
+            {% if vi_section_numbers.logotype %}<div class="vi-section-label">{{ vi_section_numbers.logotype }} / LOGOTYPE</div>{% endif %}
+            <h2 id="vi-logotype-title">Logotype</h2>
+        </div>
+        <div class="vi-logotypes">
+            {% for logotype in vi_logotypes %}
+            <figure class="vi-logotype">
+                <div class="vi-logotype__stage">
+                    <img
+                        src="{{ logotype.light_url }}"
+                        data-theme-light-src="{{ logotype.light_url }}"
+                        data-theme-dark-src="{{ logotype.dark_url }}"
+                        alt="rbs{{ logotype.name }}"
+                    >
+                </div>
+                <figcaption>
+                    <span class="vi-logotype__name">{{ logotype.name }}</span>
+                    {% if logotype.note %}<span class="vi-logotype__note">{{ logotype.note }}</span>{% endif %}
+                </figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if vi_rules %}
+    <section class="vi-section" aria-labelledby="vi-rules-title">
+        <div class="vi-section__heading">
+            {% if vi_section_numbers.rules %}<div class="vi-section-label">{{ vi_section_numbers.rules }} / RULES</div>{% endif %}
+            <h2 id="vi-rules-title">Rules for Using the Logotype</h2>
+        </div>
+        <ol class="vi-rules">
+            {% for rule in vi_rules %}
+            <li>{{ rule|linebreaksbr }}</li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% endif %}
+
+    {% if vi_section_numbers.application %}
+    <section class="vi-section" id="application" aria-labelledby="vi-application-title">
+        <div class="vi-section__heading">
+            {% if vi_section_numbers.application %}<div class="vi-section-label">{{ vi_section_numbers.application }} / APPLICATION</div>{% endif %}
+            <h2 id="vi-application-title">Applying to Use the Logotype</h2>
+        </div>
+        <div class="vi-download">
+            {% if vi_application_text %}
+            <div class="vi-download__text">
+                <h3>How to Apply</h3>
+                <p>{{ vi_application_text|linebreaksbr }}</p>
+            </div>
+            {% endif %}
+            {% if vi_application_url %}
+            <a class="common-style vi-download__link" href="{{ vi_application_url }}">
+                申請フォームへ
+            </a>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}共通素材{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/documents.css' %}">{% endblock %}
+
+{% block content %}
+
+<section class="documents-form-section">
+    <h2 class="heading">共通素材（png / svg）</h2>
+    {% if error %}
+    <p class="documents-form__error">{{ error }}</p>
+    {% endif %}
+
+    <div class="documents-attachments">
+        <h3 class="documents-attachments__title">登録済みの共通素材</h3>
+        {% if shared_assets %}
+        <ul class="documents-attachments__list">
+            {% for asset in shared_assets %}
+            <li class="documents-attachments__item">
+                <span class="documents-attachments__name">{{ asset.name }}</span>
+                <span class="documents-form__note">{{ asset.size_display }}{% if asset.uploader %}・{{ asset.uploader }}{% endif %}・{{ asset.updated_at|date:"Y.m.d" }}</span>
+                <form method="post" action="{% url 'documents:shared_asset_delete' asset.pk %}">
+                    {% csrf_token %}
+                    <button class="documents-attachments__delete" type="submit">削除</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="documents-form__note">まだ登録されていません。</p>
+        {% endif %}
+        <form class="documents-attachments__upload" method="post" enctype="multipart/form-data" action="{% url 'documents:shared_asset_manage' %}">
+            {% csrf_token %}
+            <input class="documents-attachments__input" type="file" name="assets" accept=".png,.svg" multiple required>
+            <button class="common-style" type="submit">登録する</button>
+        </form>
+    </div>
+
+    <div class="page_control">
+        <a class="page-control-style-back" href="{% url 'documents:document_list' %}">
+            ドキュメント一覧へ
+        </a>
+    </div>
+</section>
+
+{% endblock %}
