@@ -1412,6 +1412,113 @@ class CompileWorkerTests(TestCase):
         self.assertIn(b"/Count 3", seen["背景.pdf"])
         self.assertIn(b"/Count 4", seen["配線図.pdf"])
 
+    def test_missing_fonts_are_substituted(self):
+        from . import tex
+
+        source = (
+            "\\documentclass{ltjsarticle}\n"
+            "\\usepackage{fontspec}\n"
+            "\\usepackage{luatexja-fontspec}\n"
+            "\\setmainfont{TeX Gyre Termes}\n"
+            "\\setmainjfont[BoldFont={PA1GothicStdN-Medium}]{UDMinchoPro-M}\n"
+            "\\newjfontfamily\\sectionjfont{PA1GothicStdN-Medium}\n"
+            "\\newfontfamily\\sectionfont{TsukuARdGothicStd-B}\n"
+            "\\begin{document}\n"
+            "本文で UDMinchoPro-M と書いても置き換えない。\n"
+            "\\end{document}\n"
+        )
+        substituted, replaced = tex._substitute_missing_fonts(
+            source,
+            engine_name="lualatex",
+            available_names={"haranoajiminchoregular"},
+            available_files=set(),
+            available_stems=set(),
+            database_found=True,
+        )
+        self.assertIn("\\setmainfont{Latin Modern Roman}", substituted)
+        self.assertIn(
+            "\\setmainjfont[BoldFont={HaranoAjiGothic-Medium}]"
+            "{HaranoAjiMincho-Regular}",
+            substituted,
+        )
+        self.assertIn(
+            "\\newjfontfamily\\sectionjfont{HaranoAjiGothic-Medium}",
+            substituted,
+        )
+        self.assertIn(
+            "\\newfontfamily\\sectionfont{HaranoAjiGothic-Bold}",
+            substituted,
+        )
+        self.assertIn("本文で UDMinchoPro-M と書いても", substituted)
+        self.assertEqual(
+            dict(replaced)["UDMinchoPro-M"], "HaranoAjiMincho-Regular"
+        )
+
+        # 実ファイルがある環境では商用フォントをそのまま使う。
+        kept, kept_replaced = tex._substitute_missing_fonts(
+            source,
+            engine_name="lualatex",
+            available_names=set(),
+            available_files=set(),
+            available_stems={
+                "udminchoprom",
+                "pa1gothicstdnmedium",
+                "tsukuardgothicstdb",
+                "texgyretermesregular",
+            },
+            database_found=False,
+        )
+        self.assertEqual(kept, source)
+        self.assertEqual(kept_replaced, [])
+
+        # 未知のフォントも、DBで無いと確認できれば用途別に代替する。
+        unknown, _ = tex._substitute_missing_fonts(
+            "\\setsansjfont{Unknown Gothic}\n\\setmainfont{Unknown Serif}\n",
+            engine_name="lualatex",
+            available_names=set(),
+            available_files=set(),
+            available_stems=set(),
+            database_found=True,
+        )
+        self.assertIn("\\setsansjfont{HaranoAjiGothic-Regular}", unknown)
+        self.assertIn("\\setmainfont{Latin Modern Roman}", unknown)
+
+    def test_compile_substitutes_missing_fonts_and_warns(self):
+        import os
+        from unittest import mock
+
+        from . import tex
+
+        seen = {}
+
+        def fake_run(command, cwd, env, timeout):
+            with open(os.path.join(cwd, "main.tex"), encoding="utf-8") as fh:
+                seen["main"] = fh.read()
+            with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
+                fh.write(b"%PDF-1.4 fake")
+            return 0, b"ok"
+
+        source = (
+            "\\documentclass{ltjsarticle}\n"
+            "\\usepackage{luatexja-fontspec}\n"
+            "\\setmainjfont{UDMinchoPro-M}\n"
+            "\\begin{document}\n本文\n\\end{document}\n"
+        )
+        with mock.patch.object(
+            tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
+        ), mock.patch.object(
+            tex, "_available_font_files", return_value=(set(), set())
+        ), mock.patch.object(
+            tex, "_luaotfload_font_names", return_value=(set(), True)
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
+            result = tex.compile_latex(source)
+
+        self.assertTrue(result.ok)
+        self.assertIn("\\setmainjfont{HaranoAjiMincho-Regular}", seen["main"])
+        self.assertIn("UDMinchoPro-M", result.log)
+        self.assertIn("HaranoAjiMincho-Regular", result.log)
+        self.assertIn("代替してコンパイルしました", result.log)
+
     def test_compile_env_fixes_cache_dir(self):
         import os
         import tempfile

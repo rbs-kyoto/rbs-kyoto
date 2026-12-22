@@ -7,6 +7,7 @@ settings.DOCUMENTS_TEX_ENGINE にエンジン名か実行ファイルのパス�
 """
 
 import base64
+import gzip
 import hashlib
 import os
 import re
@@ -604,6 +605,385 @@ def _create_missing_image_placeholders(source, workdir):
     return created
 
 
+# コンパイルする側に無いフォントは、文字が nullfont に落ちて消える。
+# そのため、fontspec 系コマンドで指定されたフォントが見つからない場合は、
+# TeX Live に入っている代替フォントへ置き換えてから組む。
+# Mac ローカルのように実フォントがある環境では置き換えない。
+_FONT_SUBSTITUTIONS = {
+    "UDMinchoPro-R": "HaranoAjiMincho-Regular",
+    "UDMinchoPro-M": "HaranoAjiMincho-Regular",
+    "UDMinchoPro-B": "HaranoAjiMincho-Bold",
+    "UDMinchoPro-DB": "HaranoAjiMincho-Bold",
+    "PA1GothicStdN-Regular": "HaranoAjiGothic-Regular",
+    "PA1GothicStdN-Medium": "HaranoAjiGothic-Medium",
+    "PA1GothicStdN-Bold": "HaranoAjiGothic-Bold",
+    "TsukuARdGothicStd-R": "HaranoAjiGothic-Regular",
+    "TsukuARdGothicStd-M": "HaranoAjiGothic-Medium",
+    "TsukuARdGothicStd-B": "HaranoAjiGothic-Bold",
+    "TsukuBRdGothicStd-R": "HaranoAjiGothic-Regular",
+    "TsukuBRdGothicStd-M": "HaranoAjiGothic-Medium",
+    "TsukuBRdGothicStd-B": "HaranoAjiGothic-Bold",
+    "HiraginoMinchoProN-W3": "HaranoAjiMincho-Regular",
+    "HiraginoMinchoProN-W6": "HaranoAjiMincho-Bold",
+    "HiraginoSans-W3": "HaranoAjiGothic-Regular",
+    "HiraginoSans-W4": "HaranoAjiGothic-Medium",
+    "HiraginoSans-W6": "HaranoAjiGothic-Bold",
+    "HiraginoSans-W7": "HaranoAjiGothic-Bold",
+    "YuMincho": "HaranoAjiMincho-Regular",
+    "YuGothic": "HaranoAjiGothic-Regular",
+    "Meiryo": "HaranoAjiGothic-Regular",
+    "MS Mincho": "HaranoAjiMincho-Regular",
+    "MS Gothic": "HaranoAjiGothic-Regular",
+    "TeX Gyre Termes": "Latin Modern Roman",
+    "TeXGyreTermes": "Latin Modern Roman",
+    "Times New Roman": "Latin Modern Roman",
+    "Helvetica": "Latin Modern Sans",
+    "Arial": "Latin Modern Sans",
+    "Noto Serif CJK JP": "HaranoAjiMincho-Regular",
+    "Noto Sans CJK JP": "HaranoAjiGothic-Regular",
+    "Source Han Serif JP": "HaranoAjiMincho-Regular",
+    "Source Han Sans JP": "HaranoAjiGothic-Regular",
+}
+
+# システムフォントフォルダにも実ファイルが無ければ、フォント名DBが
+# 無い段階でも代替してよい商用フォント。TeX Live 同梱フォントは
+# DBで確認できるまで代替しない。
+_FONT_SUBSTITUTE_WITHOUT_DATABASE = {
+    "udminchopror",
+    "udminchoprom",
+    "udminchoprob",
+    "udminchoprodb",
+    "pa1gothicstdnregular",
+    "pa1gothicstdnmedium",
+    "pa1gothicstdnbold",
+    "tsukuardgothicstdr",
+    "tsukuardgothicstdm",
+    "tsukuardgothicstdb",
+    "tsukubrdgothicstdr",
+    "tsukubrdgothicstdm",
+    "tsukubrdgothicstdb",
+    "hiraginominchopronw3",
+    "hiraginominchopronw6",
+    "hiraginosansw3",
+    "hiraginosansw4",
+    "hiraginosansw6",
+    "hiraginosansw7",
+    "yumincho",
+    "yugothic",
+    "meiryo",
+    "msmincho",
+    "msgothic",
+}
+
+_FONT_COMMAND_RE = re.compile(
+    r"\\(?P<command>"
+    r"setmainjfont|setsansjfont|setmonojfont|"
+    r"setmainfont|setsansfont|setmonofont|"
+    r"newjfontfamily|newfontfamily|jfontspec|fontspec|"
+    r"setCJKmainfont|setCJKsansfont|setCJKmonofont"
+    r")\b"
+    r"(?P<family>\\[A-Za-z@]+)?"
+    r"\s*(?:\[(?P<options_before>[^\]]*)\]\s*)?"
+    r"\{(?P<font>[^{}]+)\}"
+    r"(?:\s*\[(?P<options_after>[^\]]*)\])?"
+)
+
+_FONT_OPTION_RE = re.compile(
+    r"\b(?P<key>BoldFont|ItalicFont|BoldItalicFont|SmallCapsFont|"
+    r"SlantedFont|BoldSlantedFont|UprightFont)"
+    r"(?P<equals>\s*=\s*)"
+    r"(?P<value>\{[^{}]*\}|[^,\]]+)"
+)
+
+
+def _normalize_font_name(name):
+    return re.sub(r"[^0-9a-z]+", "", (name or "").lower())
+
+
+def _font_substitution_map():
+    substitutions = {
+        _normalize_font_name(name): substitute
+        for name, substitute in _FONT_SUBSTITUTIONS.items()
+    }
+    configured = getattr(settings, "DOCUMENTS_TEX_FONT_SUBSTITUTIONS", None)
+    if isinstance(configured, dict):
+        for name, substitute in configured.items():
+            if name and substitute:
+                substitutions[_normalize_font_name(str(name))] = str(substitute)
+    return substitutions
+
+
+def _font_is_available(name, available_names, available_files, available_stems):
+    clean = (name or "").strip().strip("\"'")
+    if not clean:
+        return True
+    if clean.lower() in available_files:
+        return True
+    normalized = _normalize_font_name(os.path.splitext(clean)[0])
+    if normalized in available_names or normalized in available_stems:
+        return True
+    # "TeX Gyre Termes" のようなファミリー名は、実ファイル名が
+    # TeXGyreTermes-Regular.otf の形になるため前方一致も見る。
+    if " " in clean:
+        return any(stem.startswith(normalized) for stem in available_stems)
+    return False
+
+
+def _default_font_substitute(command, name, option_key=None, engine_name=""):
+    normalized = _normalize_font_name(name)
+    japanese = command in {
+        "setmainjfont",
+        "setsansjfont",
+        "setmonojfont",
+        "newjfontfamily",
+        "jfontspec",
+        "setCJKmainfont",
+        "setCJKsansfont",
+        "setCJKmonofont",
+    } or any(
+        word in normalized
+        for word in ("mincho", "gothic", "japanese", "cjk", "hiragino", "yu")
+    )
+    bold = bool(option_key and "Bold" in option_key) or any(
+        word in normalized for word in ("bold", "demibold", "heavy")
+    )
+    medium = "medium" in normalized
+    sans = command in {
+        "setsansjfont",
+        "setsansfont",
+        "setCJKsansfont",
+    } or any(word in normalized for word in ("gothic", "sans"))
+    mono = command in {"setmonojfont", "setmonofont", "setCJKmonofont"} or any(
+        word in normalized for word in ("mono", "courier", "typewriter")
+    )
+
+    if japanese:
+        if engine_name in {"tectonic", "xelatex"}:
+            return "ipaexg.ttf" if sans or mono or bold else "ipaexm.ttf"
+        if sans or mono:
+            if bold:
+                return "HaranoAjiGothic-Bold"
+            if medium:
+                return "HaranoAjiGothic-Medium"
+            return "HaranoAjiGothic-Regular"
+        return "HaranoAjiMincho-Bold" if bold else "HaranoAjiMincho-Regular"
+    if mono:
+        return "Latin Modern Mono"
+    if sans:
+        return "Latin Modern Sans"
+    return "Latin Modern Roman"
+
+
+def _substitute_missing_fonts(
+    source,
+    engine_name="lualatex",
+    available_names=None,
+    available_files=None,
+    available_stems=None,
+    database_found=True,
+):
+    """見つからないフォント指定を代替フォントへ置き換える。
+
+    戻り値は (置き換え後のソース, [(元のフォント, 代替フォント), ...])。
+    本文中でフォント名に触れているだけの箇所は変えず、fontspec 系
+    コマンドとそのオプションだけを見る。
+    """
+    if not getattr(settings, "DOCUMENTS_TEX_SUBSTITUTE_MISSING_FONTS", True):
+        return source or "", []
+    available_names = available_names or set()
+    available_files = available_files or set()
+    available_stems = available_stems or set()
+    substitutions = _font_substitution_map()
+    replaced = {}
+
+    def choose(name, command, option_key=None):
+        clean = (name or "").strip().strip("\"'")
+        if not clean or "\\" in clean or "#" in clean:
+            return None
+        if _font_is_available(
+            clean, available_names, available_files, available_stems
+        ):
+            return None
+        normalized = _normalize_font_name(os.path.splitext(clean)[0])
+        substitute = substitutions.get(normalized)
+        if substitute and (
+            database_found
+            or normalized in _FONT_SUBSTITUTE_WITHOUT_DATABASE
+            or engine_name != "lualatex"
+        ):
+            return substitute
+        if engine_name == "lualatex" and not database_found:
+            # フォント名DBが無いと、TeX Live 同梱フォントかどうかを
+            # 確かめられない。商用フォント以外は勝手に代替しない。
+            return None
+        return _default_font_substitute(
+            command, clean, option_key=option_key, engine_name=engine_name
+        )
+
+    def replace_options(options, command):
+        if not options:
+            return options
+
+        def replace_option(match):
+            raw_value = match.group("value").strip()
+            braced = raw_value.startswith("{") and raw_value.endswith("}")
+            name = raw_value[1:-1].strip() if braced else raw_value
+            substitute = choose(name, command, option_key=match.group("key"))
+            if not substitute or substitute == name:
+                return match.group(0)
+            replaced[name] = substitute
+            value = "{" + substitute + "}" if braced else substitute
+            return match.group("key") + match.group("equals") + value
+
+        return _FONT_OPTION_RE.sub(replace_option, options)
+
+    def replace_command(match):
+        command = match.group("command")
+        font = match.group("font").strip()
+        substitute = choose(font, command)
+        if substitute and substitute != font:
+            replaced[font] = substitute
+            font = substitute
+        options_before = replace_options(match.group("options_before"), command)
+        options_after = replace_options(match.group("options_after"), command)
+        text = "\\" + command + (match.group("family") or "")
+        if options_before is not None:
+            text += "[" + options_before + "]"
+        text += "{" + font + "}"
+        if options_after is not None:
+            text += "[" + options_after + "]"
+        return text
+
+    return _FONT_COMMAND_RE.sub(replace_command, source or ""), sorted(
+        replaced.items()
+    )
+
+
+def _available_font_files(workdir):
+    """作業フォルダとシステムフォントフォルダにある実ファイルを集める。"""
+    home = os.path.expanduser("~")
+    directories = [
+        workdir,
+        "/Library/Fonts",
+        "/System/Library/Fonts",
+        os.path.join(home, "Library", "Fonts"),
+        "/usr/share/fonts",
+        "/usr/local/share/fonts",
+        os.path.join(home, ".fonts"),
+        os.path.join(home, ".local", "share", "fonts"),
+    ]
+    available_files = set()
+    available_stems = set()
+    for directory in directories:
+        if not directory or not os.path.isdir(directory):
+            continue
+        for root, _dirs, filenames in os.walk(directory):
+            for filename in filenames:
+                if not filename.lower().endswith((".otf", ".ttf", ".ttc")):
+                    continue
+                available_files.add(filename.lower())
+                available_stems.add(
+                    _normalize_font_name(os.path.splitext(filename)[0])
+                )
+    return available_files, available_stems
+
+
+def _luaotfload_font_names():
+    """luaotfload のフォント名DBから、引ける名前を集める。
+
+    戻り値は (名前の集合, DBが見つかったか)。DBには商用フォントが
+    載っていない場合があるため、実ファイルの有無と合わせて判定する。
+    """
+    names_dir = os.path.join(
+        tex_cache_dir(),
+        "texmf-var",
+        "luatex-cache",
+        "generic",
+        "names",
+    )
+    for filename, opener in (
+        ("luaotfload-names.lua.gz", gzip.open),
+        ("luaotfload-names.lua", open),
+    ):
+        path = os.path.join(names_dir, filename)
+        if not os.path.isfile(path):
+            continue
+        try:
+            if os.path.getsize(path) > 64 * 1024 * 1024:
+                return set(), True
+            with opener(path, "rt", encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            return set(), True
+        return {
+            _normalize_font_name(value)
+            for value in re.findall(r'"([^"\n]{1,200})"', text)
+        }, True
+    return set(), False
+
+
+def _substitute_missing_fonts_in_workdir(source, workdir, engine_name):
+    """メインソースと補助ファイルのフォント指定を代替する。"""
+    if not getattr(settings, "DOCUMENTS_TEX_SUBSTITUTE_MISSING_FONTS", True):
+        return source or "", []
+    available_files, available_stems = _available_font_files(workdir)
+    if engine_name == "lualatex":
+        available_names, database_found = _luaotfload_font_names()
+    else:
+        available_names, database_found = set(), False
+
+    substituted_source, replaced = _substitute_missing_fonts(
+        source,
+        engine_name=engine_name,
+        available_names=available_names,
+        available_files=available_files,
+        available_stems=available_stems,
+        database_found=database_found,
+    )
+    replaced_map = dict(replaced)
+
+    try:
+        filenames = os.listdir(workdir)
+    except OSError:
+        filenames = []
+    for filename in filenames:
+        if filename == "main.tex":
+            continue
+        if not filename.lower().endswith((".tex", ".sty", ".cls", ".def", ".tikz")):
+            continue
+        path = os.path.join(workdir, filename)
+        try:
+            if os.path.getsize(path) > MAX_SOURCE_BYTES:
+                continue
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        substituted_text, aux_replaced = _substitute_missing_fonts(
+            text,
+            engine_name=engine_name,
+            available_names=available_names,
+            available_files=available_files,
+            available_stems=available_stems,
+            database_found=database_found,
+        )
+        if substituted_text == text:
+            continue
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(substituted_text)
+        except OSError:
+            continue
+        replaced_map.update(aux_replaced)
+
+    warnings = [
+        f"警告: フォント {original} がこの環境に無いため、"
+        f"{substitute} で代替してコンパイルしました。"
+        for original, substitute in sorted(replaced_map.items())
+    ]
+    return substituted_source, warnings
+
+
 def _limit_child(cpu_seconds):
     """子プロセスの優先度を下げ、CPU時間を制限する（preexec用）。"""
     try:
@@ -749,6 +1129,17 @@ def compile_latex(
             placeholder_files = set(
                 _create_missing_image_placeholders(source, workdir)
             )
+            # コンパイルする側に無いフォントは代替フォントへ落とす。
+            # 実フォントがある環境（Macローカル等）では置き換えない。
+            compile_source, font_warnings = (
+                _substitute_missing_fonts_in_workdir(source, workdir, engine.name)
+            )
+            if compile_source != source:
+                with open(
+                    os.path.join(workdir, "main.tex"), "w", encoding="utf-8"
+                ) as fh:
+                    fh.write(compile_source)
+            copy_warnings += font_warnings
             warning_log = (
                 "\n".join(copy_warnings) + "\n\n" if copy_warnings else ""
             )
