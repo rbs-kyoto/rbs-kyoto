@@ -24,6 +24,11 @@ urlpatterns = [
     path("<int:pk>/export/", views.document_export, name="document_export"),
     path("<int:pk>/compile/", views.document_compile, name="document_compile"),
     path(
+        "<int:pk>/compile/status/",
+        views.document_compile_status,
+        name="document_compile_status",
+    ),
+    path(
         "<int:pk>/attachments/upload/",
         views.attachment_upload,
         name="attachment_upload",

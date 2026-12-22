@@ -1,0 +1,23 @@
+[Unit]
+Description=rbs-kyoto Documents LaTeX compile worker
+After=network.target
+
+[Service]
+Type=simple
+# 本番の実行ユーザー・パスに合わせて変更する。
+User=ubuntu
+WorkingDirectory=/srv/rbs-kyoto
+ExecStart=/srv/rbs-kyoto/.venv/bin/python manage.py documents_compile_worker
+Restart=on-failure
+RestartSec=5
+# コンパイルがサイト本体を圧迫しないための歯止め。
+# t3.micro（メモリ約1GiB）前提。インスタンスを大きくしたら見直す。
+Nice=10
+CPUQuota=70%
+MemoryMax=450M
+MemorySwapMax=0
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

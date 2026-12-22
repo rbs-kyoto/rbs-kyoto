@@ -224,6 +224,13 @@ class CompileStatus(models.TextChoices):
     ERROR = "error", "失敗"
 
 
+class CompileJobStatus(models.TextChoices):
+    QUEUED = "queued", "待機中"
+    RUNNING = "running", "コンパイル中"
+    SUCCESS = "success", "成功"
+    ERROR = "error", "失敗"
+
+
 class Document(models.Model):
     title = models.CharField("タイトル", max_length=200)
     kind = models.CharField(
@@ -419,6 +426,66 @@ class Document(models.Model):
         return self.effective_permission(user) == Permission.EDIT
 
 
+class CompileJob(models.Model):
+    """LaTeXコンパイルのジョブ。実行は別ワーカーが行う。
+
+    ソースは投入時点のスナップショットを保持する（仮の既定）。
+    添付ファイルは実行時点のものを使うが、記録するハッシュは投入時点の
+    ものなので、途中で変われば完了後に「変わっている」表示になる。
+    """
+
+    document = models.ForeignKey(
+        Document,
+        on_delete=models.CASCADE,
+        related_name="compile_jobs",
+        verbose_name="ドキュメント",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="requested_compile_jobs",
+        verbose_name="依頼者",
+    )
+    status = models.CharField(
+        "状態",
+        max_length=10,
+        choices=CompileJobStatus.choices,
+        default=CompileJobStatus.QUEUED,
+    )
+    source_snapshot = models.TextField("投入時のLaTeXソース", blank=True)
+    source_hash = models.CharField("投入時のソースハッシュ", max_length=64, blank=True)
+    attachments_hash = models.CharField(
+        "投入時の添付ファイルハッシュ", max_length=64, blank=True
+    )
+    error = models.TextField("エラー", blank=True)
+    created_at = models.DateTimeField("投入日時", auto_now_add=True)
+    started_at = models.DateTimeField("開始日時", null=True, blank=True)
+    finished_at = models.DateTimeField("終了日時", null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "Documentコンパイルジョブ"
+        verbose_name_plural = "Documentコンパイルジョブ"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=models.Q(
+                    status__in=[CompileJobStatus.QUEUED, CompileJobStatus.RUNNING]
+                ),
+                name="unique_active_compile_job_per_document",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.document} ({self.get_status_display()})"
+
+    @property
+    def is_active(self):
+        return self.status in (CompileJobStatus.QUEUED, CompileJobStatus.RUNNING)
+
+
 class DocumentShare(models.Model):
     document = models.ForeignKey(
         Document,
@@ -601,16 +668,18 @@ class SharedAsset(models.Model):
     作業フォルダへ置く。文書側に同名の添付ファイルがある場合は
     文書側を優先する（仮の既定）。
     登録・削除は編集担当（スーパーユーザー）だけ。ファイル自体は
-    private_media/ に置き、ダウンロード用URLは作らない。
+    media/documents/shared_assets/ に置く（全文書共通の素材で、
+    文書ごとの共有範囲で見える範囲が変わるものではないため）。
     """
 
     # コンパイル時のファイル名。ソースからはこの名前で指定する。
     # 空ならアップロードしたファイル名を使う（clean で補う）ため blank 可。
     name = models.CharField("ファイル名", max_length=255, unique=True, blank=True)
+    # 既定ストレージ（MEDIA_ROOT）を使う。保存先は
+    # media/documents/shared_assets/ になる。
     file = models.FileField(
         "ファイル",
         upload_to=shared_asset_path,
-        storage=private_storage,
     )
     uploader = models.ForeignKey(
         settings.AUTH_USER_MODEL,

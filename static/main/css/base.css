@@ -726,8 +726,6 @@ main.page-leaving {
 
 /* ここまでだよ */
 
-section {}
-
 .section-heading {
     display: flex;
     align-items: center;
@@ -821,8 +819,6 @@ img.thumbnail {
     color: var(--Natural-white);
     text-shadow: 0 .1rem .5rem var(--Black-t700);
 }
-
-section.top-news-section {}
 
 section.top-apps-section {
     padding: 1rem 0;

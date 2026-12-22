@@ -8,10 +8,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
-from django.core.files.base import ContentFile
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.text import get_valid_filename
 from django.views.decorators.http import require_POST
 
@@ -26,7 +24,6 @@ from .content import (
     normalize_document,
 )
 from .models import (
-    CompileStatus,
     Document,
     DocumentAttachment,
     DocumentKind,
@@ -39,13 +36,12 @@ from .models import (
     Tag,
     validate_shared_asset,
 )
+from .jobs import active_job, enqueue_compile, latest_job
 from .tex import (
     INSTALL_HINT,
-    compile_latex,
     default_template,
     detect_engine,
     has_forbidden_tex_commands,
-    source_hash,
 )
 
 User = get_user_model()
@@ -441,6 +437,7 @@ def document_detail(request, pk):
                 else []
             ),
             "can_manage_shared_assets": request.user.is_superuser,
+            "compile_job": active_job(document) if document.is_latex else None,
             "max_font_mb": MAX_FONT_BYTES // (1024 * 1024),
             "max_attachment_mb": MAX_ATTACHMENT_BYTES // (1024 * 1024),
         },
@@ -632,44 +629,32 @@ def document_export(request, pk):
 @club_member_required
 @require_POST
 def document_compile(request, pk):
+    """コンパイルジョブを投入して即座に戻る。実行は別ワーカーが行う。"""
     document = _get_document(request, pk, edit=True)
     if not document.is_latex:
         raise Http404
-    result = compile_latex(
-        document.latex_source,
-        attachments=list(document.attachments.all()),
-        shared_assets=list(SharedAsset.objects.all()),
-    )
-    document.compiled_at = timezone.now()
-    document.compile_engine = result.engine
-    document.compile_log = result.log
-    if result.ok:
-        old_pdf_name = document.compiled_pdf.name if document.compiled_pdf else ""
-        document.compiled_pdf.save(
-            "document.pdf", ContentFile(result.pdf), save=False
-        )
-        document.compile_status = CompileStatus.SUCCESS
-        document.compiled_source_hash = source_hash(document.latex_source)
-        document.compiled_attachments_hash = document.attachments_hash
-        document.save()
-        if old_pdf_name and old_pdf_name != document.compiled_pdf.name:
-            document.compiled_pdf.storage.delete(old_pdf_name)
-    else:
-        document.compile_status = CompileStatus.ERROR
-        if result.error and result.error not in document.compile_log:
-            document.compile_log = (
-                result.error + "\n\n" + document.compile_log
-            ).strip()
-        document.save(
-            update_fields=[
-                "compiled_at",
-                "compile_engine",
-                "compile_log",
-                "compile_status",
-                "updated_at",
-            ]
-        )
+    enqueue_compile(document, request.user)
     return redirect("documents:document_detail", pk=document.pk)
+
+
+@club_member_required
+def document_compile_status(request, pk):
+    """コンパイル状態のポーリング用。閲覧権限があれば見られる。"""
+    document = _get_document(request, pk)
+    if not document.is_latex:
+        raise Http404
+    job = active_job(document) or latest_job(document)
+    return JsonResponse(
+        {
+            "job_status": job.status if job else "",
+            "active": bool(job and job.is_active),
+            "compile_status": document.compile_status,
+            "compiled_at": (
+                document.compiled_at.isoformat() if document.compiled_at else None
+            ),
+            "has_pdf": bool(document.compiled_pdf),
+        }
+    )
 
 
 @club_member_required

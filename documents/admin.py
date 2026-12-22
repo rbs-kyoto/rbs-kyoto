@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    CompileJob,
     Document,
     DocumentAttachment,
     DocumentImage,
@@ -71,3 +72,17 @@ class SharedAssetAdmin(admin.ModelAdmin):
         if not obj.uploader_id:
             obj.uploader = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(CompileJob)
+class CompileJobAdmin(admin.ModelAdmin):
+    list_display = ("document", "status", "requested_by", "created_at", "finished_at")
+    list_filter = ("status",)
+    readonly_fields = (
+        "document", "requested_by", "status", "source_snapshot",
+        "source_hash", "attachments_hash", "error",
+        "created_at", "started_at", "finished_at",
+    )
+
+    def has_add_permission(self, request):
+        return False

@@ -1,6 +1,7 @@
 import io
 import json
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -11,6 +12,7 @@ from accounts.testing import make_member
 
 from .content import document_to_markdown, markdown_to_document
 from .models import (
+    CompileJob,
     Document,
     DocumentAttachment,
     DocumentImage,
@@ -509,10 +511,16 @@ class LatexDocumentTests(TestCase):
         fake = CompileResult(
             ok=True, pdf=b"%PDF-1.4 fake", log="ok", engine="tectonic"
         )
-        with mock.patch("documents.views.compile_latex", return_value=fake):
+        with mock.patch("documents.jobs.compile_latex", return_value=fake):
             response = self.client.post(
                 reverse("documents:document_compile", args=[document.pk])
             )
+            # 投入直後はまだコンパイルされていない（別ワーカー実行）。
+            document.refresh_from_db()
+            self.assertNotEqual(document.compile_status, "success")
+            from .jobs import run_next_job
+
+            run_next_job()
         self.assertEqual(response.status_code, 302)
         document.refresh_from_db()
         self.assertEqual(document.compile_status, "success")
@@ -601,8 +609,11 @@ class LatexDocumentTests(TestCase):
             ok=False, log="! Undefined control sequence.", engine="tectonic",
             error="コンパイルに失敗しました。",
         )
-        with mock.patch("documents.views.compile_latex", return_value=fake):
+        with mock.patch("documents.jobs.compile_latex", return_value=fake):
             self.client.post(reverse("documents:document_compile", args=[document.pk]))
+            from .jobs import run_next_job
+
+            run_next_job()
         document.refresh_from_db()
         self.assertEqual(document.compile_status, "error")
         self.assertIn("Undefined control sequence", document.compile_log)
@@ -773,11 +784,14 @@ class DocumentAttachmentTests(TestCase):
             ok=True, pdf=b"%PDF-1.4 fake", log="ok", engine="lualatex"
         )
         with mock.patch(
-            "documents.views.compile_latex", return_value=fake
+            "documents.jobs.compile_latex", return_value=fake
         ) as compile_mock:
             self.client.post(
                 reverse("documents:document_compile", args=[self.document.pk])
             )
+            from .jobs import run_next_job
+
+            run_next_job()
         passed_fonts = compile_mock.call_args.kwargs["attachments"]
         self.assertEqual(
             [font.original_name for font in passed_fonts], ["MyFont.otf"]
@@ -797,17 +811,17 @@ class DocumentAttachmentTests(TestCase):
         self._upload(self._font_file("CopyMe.otf", b"OTTO-copy-me"))
         seen = {}
 
-        def fake_run(command, cwd, env, stdout, stderr, timeout):
+        def fake_run(command, cwd, env, timeout):
             seen["files"] = sorted(os.listdir(cwd))
             with open(os.path.join(cwd, "CopyMe.otf"), "rb") as fh:
                 seen["font_bytes"] = fh.read()
             with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
                 fh.write(b"%PDF-1.4 fake")
-            return mock.Mock(returncode=0, stdout=b"ok")
+            return 0, b"ok"
 
         with mock.patch.object(
             tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
-        ), mock.patch.object(tex.subprocess, "run", side_effect=fake_run):
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
             result = tex.compile_latex(
                 self.document.latex_source,
                 attachments=list(self.document.attachments.all()),
@@ -937,13 +951,13 @@ class DocumentAttachmentTests(TestCase):
         self._upload(png)
         seen = {}
 
-        def fake_run(command, cwd, env, stdout, stderr, timeout):
+        def fake_run(command, cwd, env, timeout):
             seen["files"] = sorted(os.listdir(cwd))
             with open(os.path.join(cwd, "rbs.png"), "rb") as fh:
                 seen["png_bytes"] = fh.read()
             with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
                 fh.write(b"%PDF-1.4 fake")
-            return mock.Mock(returncode=0, stdout=b"ok")
+            return 0, b"ok"
 
         source = (
             "\\documentclass{ltjsarticle}\n"
@@ -954,7 +968,7 @@ class DocumentAttachmentTests(TestCase):
         )
         with mock.patch.object(
             tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
-        ), mock.patch.object(tex.subprocess, "run", side_effect=fake_run):
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
             result = tex.compile_latex(
                 source,
                 attachments=list(self.document.attachments.all()),
@@ -1007,6 +1021,10 @@ class SharedAssetTests(TestCase):
         asset = SharedAsset.objects.get(name="rbs.png")
         self.assertTrue(asset.file.storage.exists(asset.file.name))
         self.assertIn("documents/shared_assets/", asset.file.name)
+        # 共通素材は media 配下（MEDIA_ROOT）に保存する。
+        self.assertTrue(
+            asset.file.path.startswith(str(settings.MEDIA_ROOT))
+        )
         self.assertTrue(asset.sha256)
         self.assertGreater(asset.size_bytes, 0)
         self.assertEqual(asset.uploader, self.admin)
@@ -1094,13 +1112,13 @@ class SharedAssetTests(TestCase):
 
         seen = {}
 
-        def fake_run(command, cwd, env, stdout, stderr, timeout):
+        def fake_run(command, cwd, env, timeout):
             seen["files"] = sorted(os.listdir(cwd))
             with open(os.path.join(cwd, "rbs.png"), "rb") as fh:
                 seen["png_bytes"] = fh.read()
             with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
                 fh.write(b"%PDF-1.4 fake")
-            return mock.Mock(returncode=0, stdout=b"ok")
+            return 0, b"ok"
 
         source = (
             "\\documentclass{ltjsarticle}\n"
@@ -1111,7 +1129,7 @@ class SharedAssetTests(TestCase):
         )
         with mock.patch.object(
             tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
-        ), mock.patch.object(tex.subprocess, "run", side_effect=fake_run):
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
             result = tex.compile_latex(
                 source,
                 attachments=list(self.document.attachments.all()),
@@ -1121,6 +1139,57 @@ class SharedAssetTests(TestCase):
         self.assertIn("rbs.png", seen["files"])
         self.assertIn("logo.svg", seen["files"])
         self.assertEqual(seen["png_bytes"], attachment_bytes)
+
+    def test_compile_skips_missing_shared_asset_and_attachment(self):
+        import os
+        from unittest import mock
+
+        from . import tex
+
+        # DBにだけ残って実ファイルが無い共通素材と添付ファイル。
+        self._register(self._png())
+        missing_asset = SharedAsset.objects.get(name="rbs.png")
+        missing_asset.file.storage.delete(missing_asset.file.name)
+        missing_attachment = DocumentAttachment(
+            document=self.document,
+            uploader=self.member,
+            original_name="font.otf",
+        )
+        missing_attachment.file.save(
+            "font.otf", SimpleUploadedFile("font.otf", b"font"), save=False
+        )
+        missing_attachment.save()
+        missing_attachment.file.storage.delete(missing_attachment.file.name)
+
+        def fake_run(command, cwd, env, timeout):
+            # 欠けた画像は空のプレースホルダで埋まる。
+            with open(os.path.join(cwd, "rbs.png"), "rb") as fh:
+                self.assertTrue(fh.read().startswith(b"\x89PNG"))
+            self.assertNotIn("font.otf", os.listdir(cwd))
+            with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
+                fh.write(b"%PDF-1.4 fake")
+            return 0, b"ok"
+
+        source = (
+            "\\documentclass{ltjsarticle}\n"
+            "\\usepackage{graphicx}\n"
+            "\\begin{document}\n"
+            "\\includegraphics{rbs.png}\n"
+            "\\end{document}\n"
+        )
+        with mock.patch.object(
+            tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
+            result = tex.compile_latex(
+                source,
+                attachments=[missing_attachment],
+                shared_assets=[missing_asset],
+            )
+        self.assertTrue(result.ok)
+        # 画像欠落はエラーにも警告にもしない。フォント欠落は警告のまま。
+        self.assertNotIn("rbs.png の実ファイルが見つからない", result.log)
+        self.assertNotIn("エラーがありましたが", result.log)
+        self.assertIn("font.otf の実ファイルが見つからない", result.log)
 
     def test_shared_asset_change_makes_pdf_stale(self):
         from unittest import mock
@@ -1133,11 +1202,14 @@ class SharedAssetTests(TestCase):
         )
         self.client.force_login(self.member)
         with mock.patch(
-            "documents.views.compile_latex", return_value=fake
+            "documents.jobs.compile_latex", return_value=fake
         ) as compile_mock:
             response = self.client.post(
                 reverse("documents:document_compile", args=[self.document.pk])
             )
+            from .jobs import run_next_job
+
+            run_next_job()
         self.assertEqual(response.status_code, 302)
         passed = compile_mock.call_args.kwargs["shared_assets"]
         self.assertEqual([a.name for a in passed], ["rbs.png"])
@@ -1153,3 +1225,235 @@ class SharedAssetTests(TestCase):
         self._register(self._png(color="blue"))
         self.document.refresh_from_db()
         self.assertTrue(self.document.pdf_is_stale)
+
+
+class CompileWorkerTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="worker-owner")
+        self.viewer = User.objects.create_user(username="worker-viewer")
+        for user in (self.owner, self.viewer):
+            make_member(user)
+        self.document = Document.objects.create(
+            title="ワーカー文書",
+            kind="latex",
+            latex_source="\\documentclass{ltjsarticle}\n\\begin{document}\n本文\n\\end{document}\n",
+            owner=self.owner,
+        )
+        DocumentShare.objects.create(
+            document=self.document, user=self.viewer, permission=Permission.VIEW
+        )
+        self.client.force_login(self.owner)
+
+    def test_enqueue_then_worker_completes_and_status_polls(self):
+        from unittest import mock
+
+        from .jobs import run_next_job
+        from .tex import CompileResult
+
+        fake = CompileResult(ok=True, pdf=b"%PDF-1.4 fake", log="ok", engine="lualatex")
+        with mock.patch("documents.jobs.compile_latex", return_value=fake):
+            response = self.client.post(
+                reverse("documents:document_compile", args=[self.document.pk])
+            )
+            self.assertEqual(response.status_code, 302)
+            job = CompileJob.objects.get(document=self.document)
+            self.assertEqual(job.status, "queued")
+            # 詳細画面に待機中表示とポーリング先が出る。
+            response = self.client.get(
+                reverse("documents:document_detail", args=[self.document.pk])
+            )
+            self.assertContains(response, "待機中")
+            self.assertContains(response, "data-compile-status")
+            # 状態ポーリングは閲覧者でも見られる。
+            self.client.force_login(self.viewer)
+            response = self.client.get(
+                reverse(
+                    "documents:document_compile_status", args=[self.document.pk]
+                )
+            )
+            self.assertEqual(response.json()["job_status"], "queued")
+            self.assertTrue(response.json()["active"])
+            self.client.force_login(self.owner)
+            run_next_job()
+        job.refresh_from_db()
+        self.assertEqual(job.status, "success")
+        self.document.refresh_from_db()
+        self.assertEqual(self.document.compile_status, "success")
+        self.assertTrue(self.document.compiled_pdf)
+        response = self.client.get(
+            reverse("documents:document_compile_status", args=[self.document.pk])
+        )
+        self.assertEqual(response.json()["job_status"], "success")
+        self.assertFalse(response.json()["active"])
+        self.assertTrue(response.json()["has_pdf"])
+
+    def test_duplicate_enqueue_is_prevented(self):
+        url = reverse("documents:document_compile", args=[self.document.pk])
+        self.client.post(url)
+        self.client.post(url)
+        self.assertEqual(
+            CompileJob.objects.filter(document=self.document).count(), 1
+        )
+
+    def test_source_snapshot_and_stale_after_change(self):
+        from unittest import mock
+
+        from .jobs import run_next_job
+        from .tex import CompileResult
+
+        fake = CompileResult(ok=True, pdf=b"%PDF-1.4 fake", log="ok", engine="lualatex")
+        with mock.patch(
+            "documents.jobs.compile_latex", return_value=fake
+        ) as compile_mock:
+            self.client.post(
+                reverse("documents:document_compile", args=[self.document.pk])
+            )
+            # 投入後にソースを変えても、ジョブは投入時点の内容で組む。
+            self.document.latex_source += "% 変更\n"
+            self.document.save()
+            run_next_job()
+        self.assertNotIn("変更", compile_mock.call_args.args[0])
+        self.document.refresh_from_db()
+        self.assertTrue(self.document.pdf_is_stale)
+
+    def test_worker_command_once(self):
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        from .tex import CompileResult
+
+        fake = CompileResult(ok=True, pdf=b"%PDF-1.4 fake", log="ok", engine="lualatex")
+        self.client.post(
+            reverse("documents:document_compile", args=[self.document.pk])
+        )
+        with mock.patch("documents.jobs.compile_latex", return_value=fake):
+            call_command("documents_compile_worker", "--once")
+        self.assertEqual(CompileJob.objects.get().status, "success")
+
+    def test_includesvg_is_rejected_immediately(self):
+        from . import tex
+
+        for source in (
+            "\\documentclass{ltjsarticle}\n\\usepackage{svg}\n"
+            "\\begin{document}\n\\includesvg{logo}\n\\end{document}\n",
+            "\\documentclass{ltjsarticle}\n"
+            "\\begin{document}\n\\includesvg[width=1cm]{logo}\n\\end{document}\n",
+        ):
+            result = tex.compile_latex(source)
+            self.assertFalse(result.ok)
+            self.assertIn("PDFへ変換して添付", result.error)
+        # 添付 .sty 経由も同じチェックで塞ぐ。
+        self.assertTrue(tex.has_forbidden_tex_commands("\\includesvg{logo}"))
+        self.assertTrue(
+            tex.has_forbidden_tex_commands("\\RequirePackage{svg}")
+        )
+
+    def test_missing_images_get_placeholders_without_error(self):
+        import os
+        import tempfile
+        from unittest import mock
+
+        from . import tex
+
+        # 既にある画像は上書きせず、graphicspath 先も確認する。
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "figs"))
+            existing = os.path.join(tmp, "figs", "logo.png")
+            with open(existing, "wb") as fh:
+                fh.write(b"real-image")
+            created = tex._create_missing_image_placeholders(
+                "\\graphicspath{{figs/}}\n\\includegraphics{logo}\n",
+                tmp,
+            )
+            self.assertEqual(created, [])
+            with open(existing, "rb") as fh:
+                self.assertEqual(fh.read(), b"real-image")
+            self.assertFalse(os.path.exists(os.path.join(tmp, "logo.pdf")))
+
+        seen = {}
+
+        def fake_run(command, cwd, env, timeout):
+            for root, _dirs, files in os.walk(cwd):
+                for filename in files:
+                    path = os.path.relpath(os.path.join(root, filename), cwd)
+                    with open(os.path.join(root, filename), "rb") as fh:
+                        seen[path] = fh.read()
+            with open(os.path.join(cwd, "main.pdf"), "wb") as fh:
+                fh.write(b"%PDF-1.4 fake")
+            return 0, b"ok"
+
+        source = (
+            "\\documentclass{ltjsarticle}\n"
+            "\\usepackage{graphicx}\n"
+            "\\begin{document}\n"
+            "\\includegraphics{rbs.png}\n"
+            "\\includegraphics[width=2cm]{images/写真.jpg}\n"
+            "\\includegraphics{logo}\n"
+            "\\includegraphics[page=3]{背景.pdf}\n"
+            "\\pdfbackground{配線図.pdf}{4}\n"
+            "% \\includegraphics{comment.png}\n"
+            "\\end{document}\n"
+        )
+        with mock.patch.object(
+            tex, "detect_engine", return_value=tex.TexEngine("lualatex", "/bin/true")
+        ), mock.patch.object(tex, "_run_command", side_effect=fake_run):
+            result = tex.compile_latex(source)
+
+        self.assertTrue(result.ok)
+        self.assertNotIn("エラーがありましたが", result.log)
+        self.assertNotIn("警告", result.log)
+        self.assertTrue(seen["rbs.png"].startswith(b"\x89PNG"))
+        self.assertTrue(
+            seen[os.path.join("images", "写真.jpg")].startswith(b"\xff\xd8")
+        )
+        # 拡張子なし参照は graphicx が見つける .pdf で置く。
+        self.assertTrue(seen["logo.pdf"].startswith(b"%PDF"))
+        self.assertIn(b"/Count 3", seen["背景.pdf"])
+        self.assertIn(b"/Count 4", seen["配線図.pdf"])
+
+    def test_compile_env_fixes_cache_dir(self):
+        import os
+        import tempfile
+
+        from django.test import override_settings
+
+        from . import tex
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, "tex-cache")
+            with override_settings(DOCUMENTS_TEX_CACHE_DIR=cache):
+                env = tex._compile_env(tmp)
+            self.assertEqual(env["TEXMFVAR"], os.path.join(cache, "texmf-var"))
+            self.assertEqual(env["TEXMFHOME"], os.path.join(cache, "texmf-home"))
+            self.assertEqual(env["XDG_CACHE_HOME"], os.path.join(cache, "xdg-cache"))
+            self.assertEqual(env["HOME"], os.path.join(cache, "home"))
+            self.assertTrue(os.path.isdir(env["TEXMFVAR"]))
+
+    def test_timeout_kills_process_group(self):
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        import time
+
+        from . import tex
+
+        # 子プロセスを残すコマンドが、タイムアウトでまとめて止まること。
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = os.path.join(tmp, "child-alive")
+            script = (
+                "import subprocess, sys, time;"
+                "subprocess.Popen([sys.executable, '-c',"
+                f"\"import time; time.sleep(2); open({marker!r}, 'w').write('x')\"]);"
+                "time.sleep(30)"
+            )
+            with self.assertRaises(subprocess.TimeoutExpired):
+                tex._run_command(
+                    [sys.executable, "-c", script],
+                    cwd=tmp,
+                    env=dict(os.environ),
+                    timeout=1,
+                )
+            time.sleep(2.5)
+            self.assertFalse(os.path.exists(marker))

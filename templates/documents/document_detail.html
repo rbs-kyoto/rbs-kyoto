@@ -54,7 +54,7 @@
             {% if can_edit %}
             <form class="documents-tex__compile" method="post" action="{% url 'documents:document_compile' document.pk %}">
                 {% csrf_token %}
-                <button class="common-style reverse" type="submit">コンパイル</button>
+                <button class="common-style reverse" type="submit"{% if compile_job %} disabled{% endif %}>コンパイル</button>
                 {% if not tex_engine %}
                 <span class="documents-form__error">{{ tex_install_hint }}</span>
                 {% endif %}
@@ -63,11 +63,13 @@
             <p class="documents-form__error">{{ tex_install_hint }}</p>
             {% endif %}
 
-            {% if document.compile_status == "error" %}
+            {% if compile_job %}
+            <p class="documents-form__note" data-compile-status data-status-url="{% url 'documents:document_compile_status' document.pk %}">{{ compile_job.get_status_display }}…</p>
+            {% elif document.compile_status == "error" %}
             <p class="documents-form__error">コンパイルに失敗しました{% if document.compiled_at %}（{{ document.compiled_at|date:"Y.m.d H:i" }}）{% endif %}。</p>
             {% elif document.compiled_pdf and document.pdf_is_stale %}
             <p class="documents-form__note">ソースか添付ファイルが変わっています。再コンパイルすると最新のPDFになります。</p>
-            {% else %}
+            {% elif not document.compiled_pdf %}
             <p class="documents-form__note">まだコンパイルされていません。</p>
             {% endif %}
 
@@ -149,5 +151,27 @@
 {% block extra_js %}
 {% if document.is_latex and document.compiled_pdf %}
 <script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}"></script>
+{% endif %}
+{% if compile_job %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var el = document.querySelector("[data-compile-status]");
+    if (!el) return;
+    var url = el.getAttribute("data-status-url");
+    var timer = setInterval(function () {
+        fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.active) {
+                    clearInterval(timer);
+                    location.reload();
+                } else if (data.job_status === "running") {
+                    el.textContent = "コンパイル中…";
+                }
+            })
+            .catch(function () {});
+    }, 2000);
+});
+</script>
 {% endif %}
 {% endblock %}

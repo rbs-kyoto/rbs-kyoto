@@ -27,7 +27,6 @@
     {% if vi_section_numbers.guidelines %}
     <section class="vi-section" id="visual-identity-guidelines" aria-labelledby="vi-guidelines-title">
         <div class="vi-section__heading">
-            {% if vi_section_numbers.guidelines %}<div class="vi-section-label">{{ vi_section_numbers.guidelines }} / GUIDELINES</div>{% endif %}
             <h2 id="vi-guidelines-title">Visual Identity Guidelines</h2>
         </div>
         <div class="vi-download">
@@ -46,7 +45,7 @@
             {% endif %}
             {% if vi_has_zip %}
             <a class="common-style vi-download__link" href="{% url 'main:vi_download' %}">
-                一括ダウンロード（ZIP）
+                一括ダウンロード（zip）
             </a>
             {% endif %}
             </div>
@@ -58,7 +57,6 @@
     {% if vi_logotypes %}
     <section class="vi-section" aria-labelledby="vi-logotype-title">
         <div class="vi-section__heading">
-            {% if vi_section_numbers.logotype %}<div class="vi-section-label">{{ vi_section_numbers.logotype }} / LOGOTYPE</div>{% endif %}
             <h2 id="vi-logotype-title">Logotype</h2>
         </div>
         <div class="vi-logotypes">
@@ -85,7 +83,6 @@
     {% if vi_rules %}
     <section class="vi-section" aria-labelledby="vi-rules-title">
         <div class="vi-section__heading">
-            {% if vi_section_numbers.rules %}<div class="vi-section-label">{{ vi_section_numbers.rules }} / RULES</div>{% endif %}
             <h2 id="vi-rules-title">Rules for Using the Logotype</h2>
         </div>
         <ol class="vi-rules">
@@ -99,7 +96,6 @@
     {% if vi_section_numbers.application %}
     <section class="vi-section" id="application" aria-labelledby="vi-application-title">
         <div class="vi-section__heading">
-            {% if vi_section_numbers.application %}<div class="vi-section-label">{{ vi_section_numbers.application }} / APPLICATION</div>{% endif %}
             <h2 id="vi-application-title">Applying to Use the Logotype</h2>
         </div>
         <div class="vi-download">
