@@ -150,7 +150,7 @@
 
 {% block extra_js %}
 {% if document.is_latex and document.compiled_pdf %}
-<script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}"></script>
+<script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}?v=20261222"></script>
 {% endif %}
 {% if compile_job %}
 <script>

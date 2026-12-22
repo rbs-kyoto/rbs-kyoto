@@ -29,7 +29,7 @@
 <body>
 {% if document.compiled_pdf %}
 <div class="documents-pdf" data-pdf-preview data-pdf-url="{% url 'documents:document_pdf' document.pk %}?v={{ document.compiled_at|date:'U' }}"></div>
-<script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}"></script>
+<script type="module" src="{% static 'main/js/documents_pdf_preview.js' %}?v=20261222"></script>
 {% else %}
 <p class="documents-pdf__empty">まだコンパイルされていません。</p>
 {% endif %}

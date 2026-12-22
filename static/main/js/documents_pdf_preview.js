@@ -1,10 +1,12 @@
 // PDF.js で PDF のページだけを canvas に描画する（ビューワーのUIなし）。
 // PDF.js 本体は static/main/vendor/pdfjs/ に同梱（pdfjs-dist 4.10.38、
 // Apache License 2.0。ライセンス文は同フォルダの LICENSE）。
-import * as pdfjsLib from "../vendor/pdfjs/pdf.min.mjs";
+// 本番サーバーが .mjs を JavaScript として配信しないため、
+// PDF.js 本体と Worker は .js の名前で同梱する。
+import * as pdfjsLib from "../vendor/pdfjs/pdf.min.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "../vendor/pdfjs/pdf.worker.min.mjs",
+  "../vendor/pdfjs/pdf.worker.min.js",
   import.meta.url,
 ).href;
 
