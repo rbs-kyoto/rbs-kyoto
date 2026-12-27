@@ -5,7 +5,7 @@ urlpatterns = [
     path(
         "",
         RedirectView.as_view(
-            url="/archive/",
+            url="/videos/",
             permanent=True,
             query_string=True,
         ),
@@ -13,7 +13,7 @@ urlpatterns = [
     path(
         "year/<int:year>/",
         RedirectView.as_view(
-            url="/archive/year/%(year)d/",
+            url="/videos/year/%(year)d/",
             permanent=True,
             query_string=True,
         ),
@@ -21,7 +21,7 @@ urlpatterns = [
     path(
         "<int:pk>/",
         RedirectView.as_view(
-            url="/archive/%(pk)d/",
+            url="/videos/%(pk)d/",
             permanent=True,
             query_string=True,
         ),

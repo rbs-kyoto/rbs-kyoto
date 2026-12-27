@@ -125,7 +125,7 @@ class VideoListTests(TestCase):
             {"year": 2026},
         )
 
-        self.assertContains(response, "main/js/archive_detail.js")
+        self.assertContains(response, "main/js/videos_detail.js")
         self.assertEqual(
             response["Referrer-Policy"],
             "strict-origin-when-cross-origin",
@@ -224,14 +224,14 @@ class VideoListTests(TestCase):
 
 
 class LegacyVideoArchiveRedirectTests(TestCase):
-    def test_legacy_routes_redirect_to_archive_and_preserve_query_strings(self):
+    def test_legacy_routes_redirect_to_videos_and_preserve_query_strings(self):
         routes = (
-            ("/videos/?from=legacy", "/archive/?from=legacy"),
+            ("/archive/?from=legacy", "/videos/?from=legacy"),
             (
-                "/videos/year/2026/?from=legacy",
                 "/archive/year/2026/?from=legacy",
+                "/videos/year/2026/?from=legacy",
             ),
-            ("/videos/42/?year=2026", "/archive/42/?year=2026"),
+            ("/archive/42/?year=2026", "/videos/42/?year=2026"),
         )
 
         for old_url, new_url in routes:

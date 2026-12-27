@@ -48,7 +48,7 @@ class Video(models.Model):
     url = models.URLField("動画URL")
     thumbnail = models.ImageField(
         "サムネイル画像",
-        upload_to="video_archive/thumbnails/",
+        upload_to="videos/thumbnails/",
         blank=True,
     )
     description = models.TextField("説明", blank=True)
