@@ -64,7 +64,7 @@
                 <a href="{% url 'main:news_all' %}">News</a>
                 {% if is_club_member %}
                     <a href="{% url 'manuals:manual_list' %}">Manual</a>
-                    <a href="{% url 'video_archive:video_list' %}">Video Archive</a>
+                    <a href="{% url 'archive:video_list' %}">Video Archive</a>
                     <a href="{% url 'equipment:dashboard' %}">Equipment</a>
                 {% endif %}
                 {% if is_club_editor %}

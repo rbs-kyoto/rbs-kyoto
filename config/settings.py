@@ -102,7 +102,7 @@ INSTALLED_APPS = [
     'accounts',
     'manuals',
     'schedule',
-    'video_archive',
+    "archive.apps.ArchiveConfig",
     'maintenance',
     'errors',
     'places',

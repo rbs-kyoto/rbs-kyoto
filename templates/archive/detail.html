@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{{ video.title }}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/video_archive.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/archive.css' %}">{% endblock %}
 
 {% block content %}
 <section class="video-archive-section">
@@ -82,11 +82,11 @@
     </article>
     <div class="page_control">
         {% if return_year %}
-        <a class="page-control-style-back" href="{% url 'video_archive:video_year_list' return_year %}">
+        <a class="page-control-style-back" href="{% url 'archive:video_year_list' return_year %}">
             一覧へ
         </a>
         {% else %}
-        <a class="page-control-style-back" href="{% url 'video_archive:video_list' %}">
+        <a class="page-control-style-back" href="{% url 'archive:video_list' %}">
             年度一覧へ
         </a>
         {% endif %}
@@ -94,4 +94,4 @@
 </section>
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'main/js/video_detail.js' %}"></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'main/js/archive_detail.js' %}"></script>{% endblock %}

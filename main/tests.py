@@ -154,7 +154,7 @@ class AboutPageTests(TestCase):
         self.assertContains(response, "rbs.svg")
         self.assertContains(response, reverse("main:news_all"))
         self.assertContains(response, reverse("manuals:manual_list"))
-        self.assertContains(response, reverse("video_archive:video_list"))
+        self.assertContains(response, reverse("archive:video_list"))
         self.assertContains(response, 'data-logo-stage')
         self.assertContains(response, 'aria-label="rbsロゴ。マウスの動きに合わせて傾きます"')
         self.assertNotContains(response, 'type="range"')

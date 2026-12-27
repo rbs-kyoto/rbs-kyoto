@@ -1,6 +1,7 @@
 from datetime import date
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlsplit
 
 from accounts.testing import make_member
 from django.core.exceptions import ValidationError
@@ -38,7 +39,7 @@ class VideoListTests(TestCase):
             url="https://youtu.be/zyxwvutsrqp",
             event_date=date(2026, 3, 31),
         )
-        self.url = reverse("video_archive:video_list")
+        self.url = reverse("archive:video_list")
 
     def test_homepage_links_to_video_archive(self):
         self.client.force_login(self.user)
@@ -50,23 +51,29 @@ class VideoListTests(TestCase):
     def test_login_is_required(self):
         response = self.client.get(self.url)
 
-        self.assertRedirects(response, f"{reverse('accounts:login')}?next={self.url}")
+        self.assertEqual(response.status_code, 302)
+        login_url = urlsplit(response["Location"])
+        self.assertEqual(login_url.path, reverse("accounts:login"))
+        self.assertEqual(
+            parse_qs(login_url.query)["next"],
+            [f"http://testserver{self.url}"],
+        )
 
     def test_members_only_see_years_with_active_videos(self):
         self.client.force_login(self.user)
 
         response = self.client.get(self.url)
 
-        self.assertContains(response, reverse("video_archive:video_year_list", args=[2026]))
-        self.assertContains(response, reverse("video_archive:video_year_list", args=[2025]))
-        self.assertNotContains(response, reverse("video_archive:video_year_list", args=[2024]))
+        self.assertContains(response, reverse("archive:video_year_list", args=[2026]))
+        self.assertContains(response, reverse("archive:video_year_list", args=[2025]))
+        self.assertNotContains(response, reverse("archive:video_year_list", args=[2024]))
         self.assertContains(response, "１件を見る")
 
     def test_year_list_uses_april_to_march_fiscal_year(self):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_year_list", args=[2026])
+            reverse("archive:video_year_list", args=[2026])
         )
 
         self.assertContains(response, self.active_video.title)
@@ -78,7 +85,7 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_year_list", args=[2025])
+            reverse("archive:video_year_list", args=[2025])
         )
 
         self.assertContains(response, self.previous_fiscal_year_video.title)
@@ -89,7 +96,7 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_year_list", args=[2024])
+            reverse("archive:video_year_list", args=[2024])
         )
 
         self.assertContains(response, self.inactive_video.title)
@@ -102,7 +109,7 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_year_list", args=[2026])
+            reverse("archive:video_year_list", args=[2026])
         )
 
         self.assertContains(response, "大会")
@@ -114,10 +121,11 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_detail", args=[self.active_video.pk]),
+            reverse("archive:video_detail", args=[self.active_video.pk]),
             {"year": 2026},
         )
 
+        self.assertContains(response, "main/js/archive_detail.js")
         self.assertEqual(
             response["Referrer-Policy"],
             "strict-origin-when-cross-origin",
@@ -139,7 +147,7 @@ class VideoListTests(TestCase):
         self.assertContains(response, "音声あり")
         self.assertContains(
             response,
-            reverse("video_archive:video_year_list", args=[2026]),
+            reverse("archive:video_year_list", args=[2026]),
         )
 
     def test_detail_shows_subtitle_metadata(self):
@@ -150,7 +158,7 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_detail", args=[self.active_video.pk])
+            reverse("archive:video_detail", args=[self.active_video.pk])
         )
 
         self.assertContains(response, "字幕あり")
@@ -180,7 +188,7 @@ class VideoListTests(TestCase):
 
             self.client.force_login(self.user)
             response = self.client.get(
-                reverse("video_archive:video_detail", args=[video.pk])
+                reverse("archive:video_detail", args=[video.pk])
             )
             self.assertContains(response, f'src="{video.thumbnail.url}"')
             self.assertNotContains(response, "i.ytimg.com")
@@ -189,16 +197,16 @@ class VideoListTests(TestCase):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_detail", args=[self.active_video.pk])
+            reverse("archive:video_detail", args=[self.active_video.pk])
         )
 
-        self.assertContains(response, reverse("video_archive:video_list"))
+        self.assertContains(response, reverse("archive:video_list"))
 
     def test_detail_hides_inactive_video_from_members(self):
         self.client.force_login(self.user)
 
         response = self.client.get(
-            reverse("video_archive:video_detail", args=[self.inactive_video.pk])
+            reverse("archive:video_detail", args=[self.inactive_video.pk])
         )
 
         self.assertEqual(response.status_code, 404)
@@ -213,3 +221,26 @@ class VideoListTests(TestCase):
         self.assertEqual(format_fiscal_year(2026), "令和８年度")
         self.assertEqual(format_fiscal_year(2019), "令和元年度")
         self.assertEqual(format_fiscal_year(1989), "平成元年度")
+
+
+class LegacyVideoArchiveRedirectTests(TestCase):
+    def test_legacy_routes_redirect_to_archive_and_preserve_query_strings(self):
+        routes = (
+            ("/videos/?from=legacy", "/archive/?from=legacy"),
+            (
+                "/videos/year/2026/?from=legacy",
+                "/archive/year/2026/?from=legacy",
+            ),
+            ("/videos/42/?year=2026", "/archive/42/?year=2026"),
+        )
+
+        for old_url, new_url in routes:
+            with self.subTest(old_url=old_url):
+                response = self.client.get(old_url)
+
+                self.assertRedirects(
+                    response,
+                    new_url,
+                    status_code=301,
+                    fetch_redirect_response=False,
+                )

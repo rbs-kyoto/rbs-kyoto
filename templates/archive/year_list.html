@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{{ year_label }}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/video_archive.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/archive.css' %}">{% endblock %}
 
 {% block content %}
 <section class="video-archive-section">
@@ -17,7 +17,7 @@
                 {{ video_group.grouper.name|default:"その他" }}
             </h3>
             {% for video in video_group.list %}
-            <a class="video-archive__item" href="{% url 'video_archive:video_detail' video.pk %}?year={{ year }}">
+            <a class="video-archive__item" href="{% url 'archive:video_detail' video.pk %}?year={{ year }}">
                 <div class="video-archive__content">
                     <div class="video-archive__title-row">
                         <h4 class="video-archive__title">{{ video.title }}</h4>
@@ -44,7 +44,7 @@
         {% endfor %}
     </div>
     <div class="page_control">
-        <a class="page-control-style-back" href="{% url 'video_archive:video_list' %}">
+        <a class="page-control-style-back" href="{% url 'archive:video_list' %}">
             年度一覧へ
         </a>
     </div>

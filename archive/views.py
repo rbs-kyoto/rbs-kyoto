@@ -31,7 +31,7 @@ def video_list(request):
 
     return render(
         request,
-        "video_archive/video_list.html",
+        "archive/list.html",
         {
             "fiscal_years": [
                 {
@@ -59,7 +59,7 @@ def video_year_list(request, year):
     )
     return render(
         request,
-        "video_archive/video_year_list.html",
+        "archive/year_list.html",
         {
             "videos": videos.order_by(
                 "group__order",
@@ -85,7 +85,7 @@ def video_detail(request, pk):
 
     response = render(
         request,
-        "video_archive/video_detail.html",
+        "archive/detail.html",
         {"video": video, "return_year": return_year},
     )
     response["Referrer-Policy"] = "strict-origin-when-cross-origin"

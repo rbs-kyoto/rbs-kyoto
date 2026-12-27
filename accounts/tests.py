@@ -658,7 +658,7 @@ class ClubOnlyAccessTests(TestCase):
         "equipment:locations",
         "equipment:settings",
         "manuals:manual_list",
-        "video_archive:video_list",
+        "archive:video_list",
         "schedule:calendar",
         "schedule:week",
         "places_api:list",

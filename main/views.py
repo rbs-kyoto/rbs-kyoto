@@ -20,7 +20,7 @@ APPS = [
     {
         "title": "Video Archive",
         "description": "過去の動画アーカイブ",
-        "url_name": "video_archive:video_list",
+        "url_name": "archive:video_list",
     },
     {
         "title": "Schedule",

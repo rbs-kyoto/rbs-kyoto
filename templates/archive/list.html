@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}Video Archive{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/video_archive.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/archive.css' %}">{% endblock %}
 
 {% block content %}
 <section class="video-archive-section">
@@ -11,7 +11,7 @@
     </div>
     <div class="video-archive__list">
         {% for fiscal_year in fiscal_years %}
-        <a class="video-archive__item" href="{% url 'video_archive:video_year_list' fiscal_year.year %}">
+        <a class="video-archive__item" href="{% url 'archive:video_year_list' fiscal_year.year %}">
             <div class="video-archive__content">
                 <h3 class="video-archive__title">{{ fiscal_year.label }}</h3>
                 <span class="video-archive__date">
@@ -26,7 +26,7 @@
         <section class="video-archive__group">
             <h3 class="video-archive__group-title">開催日未設定</h3>
             {% for video in undated_videos %}
-            <a class="video-archive__item" href="{% url 'video_archive:video_detail' video.pk %}">
+            <a class="video-archive__item" href="{% url 'archive:video_detail' video.pk %}">
                 <div class="video-archive__content">
                     <div class="video-archive__title-row">
                         <h3 class="video-archive__title">{{ video.title }}</h3>
