@@ -5,12 +5,14 @@ from django.core.validators import URLValidator
 from urllib.parse import urljoin, urlsplit
 from .models import (
     Category,
+    CalendarPDF,
     FooterSocialLink,
     HeaderLogoSchedule,
     SiteLogoSettings,
     News,
     Pickup,
     SitePage,
+    SpecialPage,
 )
 
 
@@ -94,6 +96,24 @@ class SitePageAdmin(admin.ModelAdmin):
     list_editable = ("order",)
     ordering = ("order",)
     fields = ("slug", "title", "content", "order")
+
+
+@admin.register(SpecialPage)
+class SpecialPageAdmin(admin.ModelAdmin):
+    list_display = ("title", "slug", "order", "is_active", "pdf")
+    list_editable = ("order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("title", "summary", "content")
+    ordering = ("order", "pk")
+    fields = ("slug", "title", "summary", "content", "pdf", "order", "is_active")
+
+
+@admin.register(CalendarPDF)
+class CalendarPDFAdmin(admin.ModelAdmin):
+    list_display = ("year", "month", "pdf")
+    list_filter = ("year", "month")
+    ordering = ("-year", "month")
+    fields = ("year", "month", "pdf")
 
 
 @admin.register(FooterSocialLink)

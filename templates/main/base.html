@@ -120,6 +120,7 @@
         </nav>
         <nav class="footer__links" aria-label="サイト情報">
             <a href="{% url 'main:vi' %}">ビジュアルアイデンティティ</a>
+            <a href="{% url 'main:special_pages' %}">特設ページ</a>
             {% for page in footer_site_pages %}
             <a href="{% url 'main:site_page' page.slug %}">{{ page.title }}</a>
             {% endfor %}

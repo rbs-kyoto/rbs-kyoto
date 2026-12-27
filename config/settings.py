@@ -249,6 +249,7 @@ CKEDITOR_5_CONFIGS = {
             "bold",
             "italic",
             "link",
+            "imageUpload",
             "bulletedList",
             "numberedList",
             "|",

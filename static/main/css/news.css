@@ -151,16 +151,73 @@ a.news-all__item:hover .news-all__badge {
     width: 100%;
 }
 
+.news-detail__body {
+    width: min(100% - 2rem, 1100px);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    align-items: start;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.news-detail__image {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    margin: 2rem 0;
+    overflow: hidden;
+    border-radius: .75rem;
+    background: var(--Surfacecolor);
+}
+
+.news-detail__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
 .news-detail__content {
-    width: 60%;
-    margin: auto;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
     padding: 2rem 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1rem, 1.25vw, 1.15rem);
+    line-height: 1.9;
 }
 
 .news-detail__content p,
 .news-detail__content span {
-    font-size: 1.2rem;
-    line-height: 2.5rem;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.news-detail__content > :first-child {
+    margin-top: 0;
+}
+
+.news-detail__content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.news-detail__content figure {
+    max-width: 100%;
+    margin: 1.5rem auto;
+}
+
+.news-detail__content figcaption {
+    color: var(--Subtlecolor);
+    font-size: .9em;
+    text-align: center;
+}
+
+.news-detail__body--no-image .news-detail__content {
+    grid-column: 1 / -1;
 }
 
 .news-detail__edit-link {
@@ -178,8 +235,30 @@ a.news-all__item:hover .news-all__badge {
     opacity: .7;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
 
+    .news-detail__body {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .news-detail__content {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 1rem 0;
+        font-size: 1rem;
+        line-height: 2;
+    }
+
+    .news-detail__image {
+        grid-column: 1;
+        grid-row: 2;
+        margin: 0 0 1.5rem;
+    }
+
+}
+
+@media (max-width: 480px) {
     .body {
         font-weight: 500;
     }
@@ -195,24 +274,10 @@ a.news-all__item:hover .news-all__badge {
         margin-right: auto;
     }
 
-
     .news-detail__header__info h1 {
         font-size: 1.4rem;
         margin-right: 10%;
     }
-
-    .news-detail__content {
-        width: 90%;
-        margin: auto;
-        padding: 1rem 0;
-    }
-
-    .news-detail__content p,
-    .news-detail__content span {
-        font-size: 1rem;
-        line-height: 2rem;
-    }
-
 }
 
 @media (max-width: 600px) {

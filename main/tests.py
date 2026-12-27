@@ -118,6 +118,33 @@ class NewsListTests(TestCase):
         self.assertContains(response, 'data-theme-mode="dark"')
 
 
+class NewsDetailImageTests(TestCase):
+    def test_feature_image_and_inline_image_render_in_responsive_body(self):
+        news = News.objects.create(
+            title="画像付きニュース",
+            date=date(2026, 12, 27),
+            caption=(
+                '<p>本文の文章</p>'
+                '<figure class="image"><img src="/media/ckeditor5/inline.png" '
+                'alt="本文中の画像"></figure>'
+            ),
+            image="news/cover.jpg",
+        )
+
+        response = self.client.get(reverse("main:news_detail", args=[news.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="news-detail__body"')
+        self.assertContains(response, 'src="/media/ckeditor5/inline.png"')
+        self.assertContains(response, 'alt="本文中の画像"')
+        self.assertContains(response, 'src="/media/news/cover.jpg"')
+        body = response.content.decode().split('class="news-detail__body', 1)[1]
+        self.assertLess(
+            body.index('class="news-detail__content"'),
+            body.index('class="news-detail__image"'),
+        )
+
+
 class AboutPageTests(TestCase):
     def test_about_page_explains_the_site_and_links_to_sections(self):
         response = self.client.get(reverse("main:about"))

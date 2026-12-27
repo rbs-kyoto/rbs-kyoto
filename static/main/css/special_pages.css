@@ -1,0 +1,209 @@
+.special-pages,
+.special-page {
+    width: min(100% - 2rem, 1000px);
+    min-height: 55vh;
+    margin: 0 auto;
+    padding: clamp(2rem, 6vw, 5rem) 0;
+    color: var(--Textcolor);
+}
+
+.special-pages__header,
+.special-page__header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--Bordercolor);
+}
+
+.special-pages__eyebrow {
+    margin: 0 0 .5rem;
+    color: var(--Subtlecolor);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+}
+
+.special-pages__header h1,
+.special-page__header h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+}
+
+.special-pages__header > p:last-child,
+.special-page__header > p {
+    color: var(--Subtlecolor);
+    line-height: 1.8;
+}
+
+.special-pages__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.special-page-card {
+    display: flex;
+    min-height: 10rem;
+    flex-direction: column;
+    gap: .75rem;
+    padding: 1.5rem;
+    border: 1px solid var(--Bordercolor);
+    border-radius: 1rem;
+    background: var(--Surfacecolor);
+    color: var(--Textcolor);
+    text-decoration: none;
+}
+
+.special-page-card:hover {
+    border-color: var(--themecolor-600);
+}
+
+.special-page-card__title {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.special-page-card__summary,
+.special-page-card__link {
+    color: var(--Subtlecolor);
+    line-height: 1.7;
+}
+
+.special-page-card__link {
+    margin-top: auto;
+    font-weight: 700;
+}
+
+.special-pages__empty,
+.special-page__unavailable {
+    color: var(--Subtlecolor);
+}
+
+.special-page__back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    color: var(--Subtlecolor);
+}
+
+.special-page__content {
+    margin-bottom: 2rem;
+    line-height: 2;
+    overflow-wrap: anywhere;
+}
+
+.special-page__content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.special-page__download {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--Bordercolor);
+    border-radius: 1rem;
+    background: var(--Surfacecolor);
+}
+
+.special-page__download h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.special-page__download p {
+    margin: .4rem 0 0;
+    color: var(--Subtlecolor);
+    overflow-wrap: anywhere;
+}
+
+.special-page__calendar-year {
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--Bordercolor);
+}
+
+.special-page__calendar-year-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .75rem;
+}
+
+.special-page__calendar-year h2 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.special-page__calendar-year ul {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.special-page__calendar-year li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: baseline;
+    padding: .65rem 0;
+}
+
+.special-page__calendar-year li > span {
+    min-width: 3rem;
+    font-weight: 700;
+}
+
+.special-page__calendar-year .special-page__calendar-filename {
+    color: var(--Subtlecolor);
+    overflow-wrap: anywhere;
+}
+
+.documents-detail__pdf-download,
+.special-page__pdf-download {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--themecolor-200, var(--Hoverbackground));
+    color: var(--Natural-themecolor, var(--Textcolor));
+    text-decoration: none;
+    transition: background-color .3s, color .3s;
+}
+
+body.dark-mode .documents-detail__pdf-download,
+body.dark-mode .special-page__pdf-download {
+    background: var(--themecolor-950);
+    color: var(--Gray-50);
+}
+
+.documents-detail__pdf-download:hover,
+.special-page__pdf-download:hover {
+    background: var(--Hoverbackground);
+    color: var(--Hovertextcolor, var(--Textcolor));
+}
+
+.documents-detail__pdf-download svg,
+.special-page__pdf-download svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+@media (max-width: 520px) {
+    .special-page__download {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .special-page__download .common-style {
+        text-align: center;
+    }
+}

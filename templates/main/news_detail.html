@@ -33,20 +33,22 @@
         </a>
         {% endif %}
     </div>
-    {% if news.image %}
-        <div class="news-detail__image">
-            <img src="{{ news.image.url }}" alt="">
-        </div>
-    {% endif %}
-    {% if news.has_caption %}
+    <div class="news-detail__body{% if not news.image %} news-detail__body--no-image{% endif %}">
+        {% if news.has_caption %}
         <div class="news-detail__content">
             {{ news.caption|safe }}
         </div>
-    {% else %}
+        {% else %}
         <div class="news-detail__content">
             <span>この記事には本文がありません．</span>
         </div>
-    {% endif %}
+        {% endif %}
+        {% if news.image %}
+        <figure class="news-detail__image">
+            <img src="{{ news.image.url }}" alt="">
+        </figure>
+        {% endif %}
+    </div>
     <div class="page_control">
         <a class="page-control-style-back" href="{% url 'main:news_all' %}">
             記事一覧へ
