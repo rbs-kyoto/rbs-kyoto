@@ -2,8 +2,8 @@
 {% load static %}
 
 {% block title %}About{% endblock %}
-{% block description %}洛南高等学校・洛南高等学校附属中学校の放送部と、rbs京都のWebサイトをご紹介します。{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/about.css' %}">{% endblock %}
+{% block description %}洛南高等学校・洛南高等学校附属中学校の放送部と、rbs京都のWebポータルをご紹介します。{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/about.css' %}?v=8">{% endblock %}
 
 {% block content %}
 <div class="about-page">
@@ -15,7 +15,11 @@
             role="group"
             aria-label="rbsロゴ。マウスの動きに合わせて傾きます"
         >
-            <img src="{% static 'main/img/rbs.svg' %}" alt="rbs">
+            <img src="{% static 'main/img/vi_logotype_b.svg' %}" alt="rbs">
+        </div>
+        <div class="about-logo-copy">
+            <img class="about-logo-copy__logotype" src="{% static 'main/img/vi_logotype_c.svg' %}" alt="rbs京都 rakunan broadcasting station">
+            <p class="about-logo-copy__lead">洛南高等学校・洛南高等学校附属中学校の放送部のWebポータルです。</p>
         </div>
         {% if is_club_member %}
         <form
@@ -31,49 +35,40 @@
     </section>
 
     <section class="about-screen about-intro" id="about-screen-intro" aria-labelledby="about-intro-title" data-about-screen>
-        <div class="about-section-label">
-            <span>ABOUT rbs-kyoto</span>
-        </div>
-        <div class="about-intro__content">
-            <h1 id="about-intro-title">声と映像を「とどける」</h1>
-            <p>
-                rbs京都は、洛南高等学校・洛南高等学校附属中学校の放送部のWebサイトです。
-                お知らせや活動の記録を掲載し、放送部の「今」も「過去」もそのままお届けします。
+        <div class="about-content">
+            <h1 class="about-heading" id="about-intro-title">About</h1>
+            <p class="about-lead">
+                rbs京都は、洛南高等学校・洛南高等学校附属中学校の放送部のWebポータルです。
             </p>
-            <a class="about-intro__link" href="{% url 'main:news_all' %}">
-                最新のお知らせを見る <span aria-hidden="true">↗</span>
-            </a>
+            <p class="about-text">
+                放送部からのお知らせや活動の記録を掲載しています。
+                部員向けには、活動に使うアプリも用意しています。
+            </p>
+            <a class="common-style reverse about-news-link" href="{% url 'main:news_all' %}">最新のお知らせ</a>
         </div>
     </section>
 
     <section class="about-screen about-links" id="about-screen-links" aria-labelledby="about-links-title" data-about-screen>
-        <div class="about-section-label">
-            <span>01</span>
-            <span>EXPLORE</span>
-        </div>
-        <div class="about-links__heading">
-            <h2 id="about-links-title">サイトをめぐる</h2>
-            <p>気になる入り口から、rbs京都をご覧ください。</p>
-        </div>
-        <div class="about-links__grid">
-            <a class="about-link-card about-link-card--news" href="{% url 'main:news_all' %}">
-                <span class="about-link-card__number">01 / NEWS</span>
-                <span class="about-link-card__title">お知らせ</span>
-                <span class="about-link-card__description">放送部からのニュースや更新情報。</span>
-                <span class="about-link-card__arrow" aria-hidden="true">↗</span>
-            </a>
-            <a class="about-link-card about-link-card--manual" href="{% url 'manuals:manual_list' %}">
-                <span class="about-link-card__number">02 / MANUAL</span>
-                <span class="about-link-card__title">マニュアル</span>
-                <span class="about-link-card__description">部内向けの手順書・資料。</span>
-                <span class="about-link-card__arrow" aria-hidden="true">↗</span>
-            </a>
-            <a class="about-link-card about-link-card--video" href="{% url 'archive:video_list' %}">
-                <span class="about-link-card__number">03 / VIDEO ARCHIVE</span>
-                <span class="about-link-card__title">動画アーカイブ</span>
-                <span class="about-link-card__description">過去の動画を振り返るアーカイブ。</span>
-                <span class="about-link-card__arrow" aria-hidden="true">↗</span>
-            </a>
+        <div class="about-content">
+            <h2 class="about-heading" id="about-links-title">Contents</h2>
+            <ul class="about-list">
+                <li class="about-list__element">
+                    <a class="about-list__item" href="{% url 'main:news_all' %}">
+                        <span class="about-list__title">News</span>
+                        <span class="about-list__description">放送部からのお知らせと更新情報</span>
+                        <span class="about-list__arrow" aria-hidden="true">›</span>
+                    </a>
+                </li>
+                {% for app in apps %}
+                <li class="about-list__element">
+                    <a class="about-list__item" href="{{ app.url }}">
+                        <span class="about-list__title">{{ app.title }}</span>
+                        <span class="about-list__description">{{ app.description }}</span>
+                        <span class="about-list__arrow" aria-hidden="true">›</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
         </div>
     </section>
 
@@ -86,5 +81,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'main/js/about.js' %}" defer></script>
+<script type="module" src="{% static 'main/js/about.js' %}?v=8"></script>
 {% endblock %}

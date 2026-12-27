@@ -151,10 +151,11 @@ class AboutPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "洛南高等学校・洛南高等学校附属中学校の放送部")
-        self.assertContains(response, "rbs.svg")
+        self.assertContains(response, "vi_logotype_b.svg")
         self.assertContains(response, reverse("main:news_all"))
-        self.assertContains(response, reverse("manuals:manual_list"))
-        self.assertContains(response, reverse("archive:video_list"))
+        # Apps は部内専用なので、未ログインでは並べない。
+        self.assertNotContains(response, reverse("manuals:manual_list"))
+        self.assertNotContains(response, reverse("documents:document_list"))
         self.assertContains(response, 'data-logo-stage')
         self.assertContains(response, 'aria-label="rbsロゴ。マウスの動きに合わせて傾きます"')
         self.assertNotContains(response, 'type="range"')
@@ -165,6 +166,26 @@ class AboutPageTests(TestCase):
             response.content.index(b"data-logo-stage"),
             response.content.index(b"about-intro-title"),
         )
+
+    def test_about_page_lists_apps_for_members(self):
+        user = get_user_model().objects.create_user(
+            username="about-member",
+            password="test-password",
+        )
+        make_member(user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("main:about"))
+
+        self.assertContains(response, reverse("manuals:manual_list"))
+        self.assertContains(response, reverse("archive:video_list"))
+        self.assertContains(response, reverse("schedule:calendar"))
+        self.assertContains(response, reverse("equipment:dashboard"))
+        self.assertContains(response, reverse("revise:index"))
+        self.assertContains(response, reverse("documents:document_list"))
+        # 管理系は編集担当だけ。
+        self.assertNotContains(response, reverse("places:list"))
+        self.assertNotContains(response, reverse("roll:list"))
 
 
 class VisualIdentityPageTests(TestCase):

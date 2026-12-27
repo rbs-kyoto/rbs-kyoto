@@ -68,13 +68,7 @@ def _visible_news(user):
 def index(request):
     pickups = Pickup.objects.filter(is_active=True)
     news = _visible_news(request.user).order_by("-date")[:5]
-    # Apps はどれも部内専用。部員にだけ並べ、管理系は編集担当にだけ見せる。
-    apps = [
-        {**app, "url": reverse(app["url_name"])}
-        for app in APPS
-        if is_club_member(request.user)
-        and (not app.get("editor_only") or is_club_editor(request.user))
-    ]
+    apps = _visible_apps(request.user)
     return render(
         request,
         "main/index.html",
@@ -86,8 +80,18 @@ def index(request):
     )
 
 
+def _visible_apps(user):
+    # Apps はどれも部内専用。部員にだけ並べ、管理系は編集担当にだけ見せる。
+    return [
+        {**app, "url": reverse(app["url_name"])}
+        for app in APPS
+        if is_club_member(user)
+        and (not app.get("editor_only") or is_club_editor(user))
+    ]
+
+
 def about(request):
-    return render(request, "main/about.html")
+    return render(request, "main/about.html", {"apps": _visible_apps(request.user)})
 
 
 def vi(request):

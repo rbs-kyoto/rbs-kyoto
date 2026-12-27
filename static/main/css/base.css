@@ -701,12 +701,13 @@ main {
 
 /* 戻る */
 main.page-back {
-    animation: page-in-back 0.3s ease-out both;
+    /* bothだとtransformが残り、fixedな子要素の基準がmainになってしまう */
+    animation: page-in-back 0.3s ease-out backwards;
 }
 
 /* 進む */
 main.page-forward {
-    animation: page-in-forward 0.3s ease-out both;
+    animation: page-in-forward 0.3s ease-out backwards;
 }
 
 /* 戻るときに現在のページを出す */

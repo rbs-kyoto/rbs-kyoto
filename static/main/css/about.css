@@ -64,16 +64,41 @@ body:has(.about-page) > footer {
 }
 
 .about-logo-screen {
+    flex-direction: row;
     align-items: center;
+    justify-content: center;
+    gap: clamp(2rem, 6vw, 6rem);
     padding: 2rem;
     overflow: hidden;
+    background:
+        radial-gradient(ellipse 60% 50% at 32% 28%, var(--themecolor-100), transparent 70%);
+}
+
+body.dark-mode .about-logo-screen {
+    background:
+        radial-gradient(ellipse 60% 50% at 32% 28%, var(--themecolor-950), transparent 70%);
+}
+
+.about-logo-copy {
+    max-width: 24rem;
+}
+
+.about-logo-copy__logotype {
+    display: block;
+    width: min(100%, 26rem);
+    height: auto;
+}
+
+.about-logo-copy__lead {
+    margin: 1.5rem 0 0;
+    line-height: 1.9;
 }
 
 .about-logo-stage {
     display: grid;
     place-items: center;
-    width: min(72vw, 760px);
-    min-height: 180px;
+    width: min(68vmin, 540px);
+    aspect-ratio: 1 / 1;
     perspective: 700px;
     outline: none;
 }
@@ -88,163 +113,110 @@ body:has(.about-page) > footer {
 .about-logo-stage img {
     width: 100%;
     height: auto;
-    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform .18s ease-out;
     user-select: none;
 }
 
-.about-section-label {
-    margin-bottom: 1.5rem;
-    color: var(--Subtlecolor);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .18em;
+.about-logo-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
-.about-intro__content {
-    display: grid;
-    grid-template-columns: minmax(240px, 1fr) minmax(220px, .8fr);
-    align-items: end;
-    gap: clamp(1.5rem, 5vw, 5rem);
+/* 紹介とリンク一覧。他ページ（News・Apps・Visual Identity）と同じ組み方にする */
+.about-content {
+    width: min(100%, 1000px);
+    margin: 0 auto;
 }
 
-.about-intro h1,
-.about-links h2 {
-    margin: 0;
-    font-size: clamp(2rem, 5vw, 4rem);
+.about-heading {
+    margin: 0 0 1.5rem;
+    color: var(--Textcolor);
+    font-family: "Comfortaa", "Noto Sans JP", sans-serif;
+    font-size: 2rem;
     font-weight: 700;
-    letter-spacing: -.05em;
     line-height: 1.4;
 }
 
-.about-intro__content > p,
-.about-links__heading > p {
+.about-lead {
+    max-width: 42rem;
     margin: 0;
-    color: var(--Subtlecolor);
-    font-size: clamp(.95rem, 1.4vw, 1.1rem);
-    line-height: 2;
+    font-size: 1.05rem;
+    line-height: 1.9;
 }
 
-.about-intro__link {
-    display: inline-flex;
-    grid-column: 2;
+.about-text {
+    max-width: 42rem;
+    margin: 1rem 0 0;
+    color: var(--Subtlecolor);
+    line-height: 1.9;
+}
+
+.about-news-link {
+    display: inline-block;
+    margin-top: 2rem;
+}
+
+.about-list {
+    margin: 0;
+    padding: 0;
+}
+
+.about-list__element {
+    border-bottom: var(--Bordercolor) solid .1rem;
+}
+
+.about-list__element:first-child {
+    border-top: var(--Bordercolor) solid .1rem;
+}
+
+.about-list__item {
+    display: flex;
     align-items: center;
-    justify-self: start;
     gap: 1.5rem;
-    margin-top: 0;
-    padding: .8rem 1.15rem;
-    border: .1rem solid var(--Controlborder);
-    border-radius: 999px;
-    corner-shape: round;
-    font-size: .9rem;
-    font-weight: 700;
-    transition: color .2s, background-color .2s, border-color .2s, transform .2s;
-}
-
-.about-intro__link:hover {
-    transform: translateY(-2px);
-    border-color: var(--Natural-themecolor);
-    background: var(--Natural-themecolor);
-    color: var(--Natural-white);
-}
-
-body.dark-mode .about-intro__link:hover {
-    border-color: var(--themecolor-300);
-    background: var(--themecolor-300);
-    color: var(--Gray-900);
-}
-
-.about-intro__link span {
-    font-size: 1.1rem;
-}
-
-.about-links__heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 2rem;
-}
-
-.about-links__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-}
-
-.about-link-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: 230px;
-    padding: 1.5rem;
-    overflow: hidden;
-    border: .1rem solid var(--Bordercolor);
-    border-radius: 1.25rem;
+    padding: .8rem 1rem;
+    border-radius: .2rem;
     corner-shape: superellipse(1.4);
-    background: var(--Surfacecolor);
-    transition: transform .2s, border-color .2s, box-shadow .2s;
+    transition: background-color .3s;
 }
 
-.about-link-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--themecolor-400);
-    box-shadow: 0 1rem 2rem var(--Shadowcolor);
+.about-list__item:hover {
+    background-color: var(--Hoverbackground);
 }
 
-.about-link-card__number {
+.about-list__title {
+    flex: 0 0 10rem;
+    color: var(--Textcolor);
+    font-size: 1.2rem;
+    font-weight: 600;
+    transition: color .3s;
+}
+
+.about-list__description {
+    flex: 1 1 auto;
+    min-width: 0;
     color: var(--Subtlecolor);
-    font-size: .7rem;
-    font-weight: 700;
-    letter-spacing: .14em;
+    font-size: .85rem;
+    line-height: 1.7;
+    transition: color .3s;
 }
 
-.about-link-card__title {
-    margin-top: auto;
-    font-size: 1.4rem;
-    font-weight: 700;
-}
-
-.about-link-card__description {
-    margin-top: .6rem;
-    color: var(--Subtlecolor);
-    font-size: .8rem;
-}
-
-.about-link-card__arrow {
-    position: absolute;
-    top: 1.25rem;
-    right: 1.5rem;
+.about-list__arrow {
+    flex: 0 0 auto;
     color: var(--Arrowcolor);
     font-size: 1.4rem;
-    transition: transform .2s, color .2s;
+    line-height: 1;
+    transition: color .3s;
 }
 
-.about-link-card:hover .about-link-card__arrow {
-    transform: translate(3px, -3px);
-    color: var(--Textcolor);
-}
-
-.about-link-card--news {
-    background-image: linear-gradient(145deg, var(--themecolor-50), transparent 65%);
-}
-
-.about-link-card--manual {
-    background-image: linear-gradient(145deg, var(--Skyblue-50), transparent 65%);
-}
-
-.about-link-card--video {
-    background-image: linear-gradient(145deg, var(--Purple-50), transparent 65%);
-}
-
-body.dark-mode .about-link-card--news,
-body.dark-mode .about-link-card--manual,
-body.dark-mode .about-link-card--video {
-    background-image: none;
+.about-list__item:hover .about-list__title,
+.about-list__item:hover .about-list__description,
+.about-list__item:hover .about-list__arrow {
+    color: var(--Hovertextcolor);
 }
 
 .about-pagination {
-    position: fixed;
+    /* mainのページ遷移アニメーション（transform）でfixedの基準がずれるためabsoluteにする */
+    position: absolute;
     z-index: 9;
     right: 0;
     bottom: 1.25rem;
@@ -252,13 +224,7 @@ body.dark-mode .about-link-card--video {
     display: flex;
     justify-content: center;
     gap: .75rem;
-    opacity: 0;
-    transition: opacity .25s ease;
     pointer-events: none;
-}
-
-.about-page.has-screen-switching .about-pagination {
-    opacity: 1;
 }
 
 .about-pagination button {
@@ -296,27 +262,36 @@ body.dark-mode .about-link-card--video {
 }
 
 @media (max-width: 800px) {
-    .about-intro__content {
-        grid-template-columns: 1fr;
-        gap: 1.25rem;
-    }
-
-    .about-intro__link {
-        grid-column: 1;
-    }
-
-    .about-links__heading {
-        align-items: start;
+    .about-logo-screen {
         flex-direction: column;
+        gap: 1.5rem;
     }
 
-    .about-links__grid {
-        grid-template-columns: 1fr;
+    .about-logo-copy {
+        text-align: center;
+    }
+
+    .about-logo-copy__logotype {
+        margin: 0 auto;
+    }
+
+    .about-logo-copy__lead {
+        margin-top: 1rem;
+    }
+
+    .about-list__item {
         gap: .75rem;
+        padding: .65rem .75rem;
     }
 
-    .about-link-card {
-        min-height: 110px;
+    .about-list__title {
+        flex: 0 0 7.5rem;
+        font-size: 1rem;
+    }
+
+    .about-list__description {
+        font-size: .8rem;
+        line-height: 1.5;
     }
 }
 
@@ -330,13 +305,7 @@ body.dark-mode .about-link-card--video {
     }
 
     .about-logo-stage {
-        width: min(84vw, 560px);
-        min-height: 100px;
-    }
-
-    .about-intro h1,
-    .about-links h2 {
-        font-size: clamp(2rem, 9vw, 3rem);
+        width: min(84vw, 84svh, 560px);
     }
 
     .about-pagination {
@@ -346,15 +315,15 @@ body.dark-mode .about-link-card--video {
 
 @media (prefers-reduced-motion: reduce) {
     .about-page.has-screen-switching .about-screen,
-    .about-logo-stage img,
     .about-pagination,
     .about-pagination button::before {
         transition: none;
     }
 
-    .about-intro__link,
-    .about-link-card,
-    .about-link-card__arrow {
+    .about-list__item,
+    .about-list__title,
+    .about-list__description,
+    .about-list__arrow {
         transition: none;
     }
 }
