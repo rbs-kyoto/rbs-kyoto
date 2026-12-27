@@ -1,0 +1,69 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}{{ page.title }}{% endblock %}
+{% block description %}{{ page.summary|default:page.title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/special_pages.css' %}">{% endblock %}
+
+{% block content %}
+<article class="special-page">
+    <header class="special-page__header">
+        <h1>{{ page.title }}</h1>
+        {% if page.summary %}<p>{{ page.summary }}</p>{% endif %}
+    </header>
+
+    {% if page.content %}
+    <div class="special-page__content">{{ page.content|safe }}</div>
+    {% endif %}
+
+    {% if page.slug == "calendar" %}
+    <section class="special-page__calendar" aria-label="年別カレンダー">
+        {% for calendar_year in calendar_years %}
+        <section class="special-page__calendar-year" aria-labelledby="calendar-year-{{ calendar_year.year }}">
+            <div class="special-page__calendar-year-header">
+                <h2 id="calendar-year-{{ calendar_year.year }}">{{ calendar_year.year }}年</h2>
+                <a
+                    class="documents-detail__pdf-download special-page__pdf-download"
+                    href="{% url 'main:calendar_year_download' calendar_year.year %}"
+                    aria-label="{{ calendar_year.year }}年のカレンダーを一括ダウンロード"
+                    title="{{ calendar_year.year }}年のカレンダーを一括ダウンロード"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+                </a>
+            </div>
+            <ul>
+                {% for calendar_pdf in calendar_year.pdfs %}
+                <li>
+                    <span>{{ calendar_pdf.get_month_display }}</span>
+                    <span class="special-page__calendar-filename">{{ calendar_pdf.pdf_filename }}</span>
+                    <a
+                        class="documents-detail__pdf-download special-page__pdf-download"
+                        href="{% url 'main:calendar_pdf_download' calendar_pdf.year calendar_pdf.month %}"
+                        aria-label="{{ calendar_pdf.year }}年{{ calendar_pdf.month }}月のカレンダーをダウンロード"
+                        title="{{ calendar_pdf.year }}年{{ calendar_pdf.month }}月のカレンダーをダウンロード"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% empty %}
+        <p class="special-page__unavailable">現在、公開中のカレンダーはありません。</p>
+        {% endfor %}
+    </section>
+    {% elif page.pdf %}
+    <section class="special-page__download" aria-labelledby="special-page-download-title">
+        <div>
+            <h2 id="special-page-download-title">PDFをダウンロード</h2>
+            <p>{{ page.pdf_filename }}</p>
+        </div>
+        <a class="common-style reverse" href="{% url 'main:special_page_download' page.slug %}">
+            ダウンロード
+        </a>
+    </section>
+    {% else %}
+    <p class="special-page__unavailable">現在、配布資料はありません。</p>
+    {% endif %}
+</article>
+{% endblock %}

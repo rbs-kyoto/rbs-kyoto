@@ -1,11 +1,15 @@
+import io
+import zipfile
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.core.paginator import Paginator
-from django.http import Http404
+
+from django.http import FileResponse, Http404
 from django.urls import reverse
 from accounts.audience import can_view, is_club_editor, is_club_member, visible_audiences
 from accounts.decorators import club_editor_required
 from .forms import NewsForm
-from .models import Pickup, News, SitePage
+from .models import CalendarPDF, Pickup, News, SitePage, SpecialPage
 
 APPS = [
     {
@@ -93,6 +97,77 @@ def vi(request):
 def site_page(request, slug):
     page = get_object_or_404(SitePage, slug=slug)
     return render(request, "main/site_page.html", {"page": page})
+
+
+def special_pages(request):
+    pages = SpecialPage.objects.filter(is_active=True)
+    return render(request, "main/special_pages.html", {"pages": pages})
+
+
+def special_page_detail(request, slug):
+    page = get_object_or_404(SpecialPage, slug=slug, is_active=True)
+    calendar_years = []
+    if page.slug == "calendar":
+        calendar_pdfs = CalendarPDF.objects.order_by("-year", "month")
+        for calendar_pdf in calendar_pdfs:
+            if not calendar_years or calendar_years[-1]["year"] != calendar_pdf.year:
+                calendar_years.append({"year": calendar_pdf.year, "pdfs": []})
+            calendar_years[-1]["pdfs"].append(calendar_pdf)
+    return render(
+        request,
+        "main/special_page_detail.html",
+        {"page": page, "calendar_years": calendar_years},
+    )
+
+
+def special_page_download(request, slug):
+    if slug == "calendar":
+        raise Http404
+    page = get_object_or_404(
+        SpecialPage.objects.exclude(pdf=""), slug=slug, is_active=True
+    )
+    return FileResponse(
+        page.pdf.open("rb"),
+        as_attachment=True,
+        filename=page.pdf_filename,
+        content_type="application/pdf",
+    )
+
+
+def calendar_pdf_download(request, year, month):
+    get_object_or_404(SpecialPage, slug="calendar", is_active=True)
+    calendar_pdf = get_object_or_404(
+        CalendarPDF, year=year, month=month
+    )
+    return FileResponse(
+        calendar_pdf.pdf.open("rb"),
+        as_attachment=True,
+        filename=calendar_pdf.pdf_filename,
+        content_type="application/pdf",
+    )
+
+
+def calendar_year_download(request, year):
+    get_object_or_404(SpecialPage, slug="calendar", is_active=True)
+    calendar_pdfs = CalendarPDF.objects.filter(year=year).order_by("month")
+    if not calendar_pdfs.exists():
+        raise Http404
+
+    archive_buffer = io.BytesIO()
+    with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for calendar_pdf in calendar_pdfs:
+            with calendar_pdf.pdf.open("rb") as pdf_file:
+                archive.writestr(
+                    f"{calendar_pdf.month:02d}-{calendar_pdf.pdf_filename}",
+                    pdf_file.read(),
+                )
+    archive_buffer.seek(0)
+    return FileResponse(
+        archive_buffer,
+        as_attachment=True,
+        filename=f"calendar-{year}.zip",
+        content_type="application/zip",
+    )
 
 
 def news_all(request):

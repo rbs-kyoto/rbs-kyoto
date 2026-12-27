@@ -227,6 +227,72 @@ class SitePage(models.Model):
         super().save(*args, **kwargs)
 
 
+class SpecialPage(models.Model):
+    slug = models.SlugField("ページ識別子", max_length=100, unique=True)
+    title = models.CharField("ページタイトル", max_length=100)
+    summary = models.TextField("一覧用の説明", blank=True)
+    content = CKEditor5Field("本文", config_name="extends", blank=True)
+    pdf = models.FileField(
+        "配布PDF",
+        upload_to="special-pages/",
+        blank=True,
+        validators=[FileExtensionValidator(["pdf"])],
+        help_text="この特設ページから配布するPDF。未登録の場合は配布リンクを表示しません。",
+    )
+    order = models.PositiveIntegerField("表示順", default=0)
+    is_active = models.BooleanField("公開", default=True)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "特設ページ"
+        verbose_name_plural = "特設ページ"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def pdf_filename(self):
+        return self.pdf.name.rsplit("/", 1)[-1] if self.pdf else ""
+
+    def save(self, *args, **kwargs):
+        self.content = sanitize_richtext(self.content)
+        super().save(*args, **kwargs)
+
+
+class CalendarPDF(models.Model):
+    MONTH_CHOICES = [(month, f"{month}月") for month in range(1, 13)]
+
+    year = models.PositiveIntegerField("年", help_text="西暦を入力します。")
+    month = models.PositiveSmallIntegerField("月", choices=MONTH_CHOICES)
+    pdf = models.FileField(
+        "カレンダーPDF",
+        upload_to="special-pages/calendar/",
+        validators=[FileExtensionValidator(["pdf"])],
+    )
+
+    class Meta:
+        ordering = ["-year", "month"]
+        verbose_name = "カレンダーPDF"
+        verbose_name_plural = "カレンダーPDF"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(month__gte=1, month__lte=12),
+                name="main_calendarpdf_month_in_range",
+            ),
+            models.UniqueConstraint(
+                fields=["year", "month"],
+                name="main_calendarpdf_unique_year_month",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.year}年 {self.month}月"
+
+    @property
+    def pdf_filename(self):
+        return self.pdf.name.rsplit("/", 1)[-1] if self.pdf else ""
+
+
 class FooterSocialLink(models.Model):
     label = models.CharField("アクセシビリティ用名称", max_length=50)
     url = models.URLField("リンク先")

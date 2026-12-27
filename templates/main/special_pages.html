@@ -1,0 +1,29 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}特設ページ{% endblock %}
+{% block description %}rbs京都の特設ページをまとめています。{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/special_pages.css' %}">{% endblock %}
+
+{% block content %}
+<section class="special-pages">
+    <header class="special-pages__header">
+        <h1>Special pages</h1>
+        <p>お知らせや配布資料など、特設ページをまとめています。</p>
+    </header>
+
+    <ul class="special-pages__list">
+        {% for page in pages %}
+        <li>
+            <a class="special-page-card" href="{% url 'main:special_page_detail' page.slug %}">
+                <span class="special-page-card__title">{{ page.title }}</span>
+                {% if page.summary %}<span class="special-page-card__summary">{{ page.summary }}</span>{% endif %}
+                <span class="special-page-card__link">ページを見る <span aria-hidden="true">→</span></span>
+            </a>
+        </li>
+        {% empty %}
+        <li class="special-pages__empty">現在公開中の特設ページはありません。</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}
