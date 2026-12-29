@@ -399,17 +399,20 @@ class ProgressiveWebAppTests(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_homepage_structured_data_uses_the_request_origin(self):
-        response = self.client.get(
-            reverse("main:index"),
-            secure=True,
-            HTTP_HOST=settings.CANONICAL_HOST,
-        )
+    def test_homepage_structured_data_uses_fixed_canonical_url(self):
+        with self.settings(ALLOWED_HOSTS=["testserver", "preview.example"]):
+            for host, secure in (("testserver", False), ("preview.example", True)):
+                with self.subTest(host=host, secure=secure):
+                    response = self.client.get(
+                        reverse("main:index"),
+                        secure=secure,
+                        HTTP_HOST=host,
+                    )
 
-        self.assertContains(
-            response,
-            f'"url": "https://{settings.CANONICAL_HOST}/"',
-        )
+                    self.assertContains(
+                        response,
+                        '"url": "https://rbs-kyoto.org/"',
+                    )
 
     def test_manifest_and_service_worker_select_icons_for_each_environment(self):
         for debug, suffix in ((True, "-dev"), (False, "")):
