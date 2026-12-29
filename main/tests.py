@@ -374,11 +374,41 @@ class ProgressiveWebAppTests(TestCase):
             response,
             '<link rel="manifest" href="/manifest.webmanifest">',
         )
+        self.assertContains(
+            response,
+            '<link rel="icon" type="image/svg+xml" href="/static/main/img/pwa-icon.svg">',
+        )
+        self.assertContains(
+            response,
+            '<link rel="icon" type="image/png" sizes="192x192" href="/static/main/img/pwa-icon-192.png">',
+        )
         self.assertContains(response, 'name="apple-mobile-web-app-capable" content="yes"')
         icon_suffix = "-dev" if settings.DEBUG else ""
         self.assertContains(
             response,
             f'<link rel="apple-touch-icon" href="/static/main/img/pwa-icon{icon_suffix}-180.png">',
+        )
+
+    def test_favicon_route_redirects_to_the_png_icon(self):
+        response = self.client.get(reverse("favicon"))
+
+        self.assertRedirects(
+            response,
+            f"{settings.STATIC_URL}main/img/pwa-icon-192.png",
+            status_code=302,
+            fetch_redirect_response=False,
+        )
+
+    def test_homepage_structured_data_uses_the_request_origin(self):
+        response = self.client.get(
+            reverse("main:index"),
+            secure=True,
+            HTTP_HOST=settings.CANONICAL_HOST,
+        )
+
+        self.assertContains(
+            response,
+            f'"url": "https://{settings.CANONICAL_HOST}/"',
         )
 
     def test_manifest_and_service_worker_select_icons_for_each_environment(self):

@@ -9,6 +9,8 @@
     <meta name="apple-mobile-web-app-title" content="rbs京都">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>{% block title %}{% endblock %}｜rbs京都</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'main/img/pwa-icon.svg' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'main/img/pwa-icon-192.png' %}">
     <link rel="apple-touch-icon" href="{{ pwa_icon_180_url }}">
     <meta name="description" content="{% block description %}{% endblock %}">
     <link rel="stylesheet" href="{% static 'beon/css/base.css' %}">

@@ -5,6 +5,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.urls import include, path
+from django.views.generic import RedirectView
 from django_ckeditor_5 import views as ckeditor_views
 from accounts.decorators import club_editor_required
 from errors import views as error_views
@@ -35,6 +36,14 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("equipment/", include("equipment.urls")),
     path("roll/", include("roll.urls")),
+    path(
+        "favicon.ico",
+        RedirectView.as_view(
+            url=f"{settings.STATIC_URL}main/img/pwa-icon-192.png",
+            permanent=False,
+        ),
+        name="favicon",
+    ),
     path("manifest.webmanifest", config_views.web_manifest, name="web_manifest"),
     path("service-worker.js", config_views.service_worker, name="service_worker"),
     path("418/", error_views.teapot, name="teapot"),
