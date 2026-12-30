@@ -1,0 +1,1368 @@
+@charset "UTF-8";
+
+/*
+ * 文化祭特設ページ専用スタイル（base以外は独自スタイル）。
+ * 年度カラーはDB（FestivalYear.color）から --festival-color へ渡す。
+ * 既定は萌黄 #819b37。
+ */
+.festival {
+    --festival-color: #819b37;
+    --festival-ink: #20231d;
+    --festival-sub: #5d6257;
+    --festival-line: #d8dcc9;
+    /* 地色は真っ白にせず、年度カラーを薄く混ぜた生成りにする */
+    --festival-bg: color-mix(in srgb, var(--festival-color) 7%, #f6f2e7);
+    --festival-bg-alt: color-mix(in srgb, var(--festival-color) 14%, #f1ecdc);
+    --festival-paper: color-mix(in srgb, var(--festival-color) 3%, #fffdf4);
+    --festival-surface: color-mix(in srgb, var(--festival-color) 10%, #f3efe1);
+    --festival-photo: #e3e8d2;
+    --festival-shadow: 0 18px 45px rgb(38 48 28 / .10);
+    --festival-radius: 1.4rem;
+    --festival-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+    /* 背景装飾は実際のVIシンボル（ロゴ）を単色maskで使う */
+    --festival-logo: url("../img/vi_logotype_b.svg");
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    /* baseのmainマージン（上下1rem・左右2rem）を打ち消し、
+       ヒーローをヘッダーのすぐ下に付け、下端をフッターに付け、
+       地色を画面幅いっぱいに敷く */
+    margin-top: -1rem;
+    margin-bottom: -1rem;
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+    padding-bottom: clamp(4rem, 8vw, 7rem);
+    background-color: var(--festival-bg);
+    background-image:
+        var(--festival-noise),
+        radial-gradient(60rem 34rem at 88% 6%, color-mix(in srgb, var(--festival-color) 13%, transparent), transparent 68%),
+        radial-gradient(52rem 30rem at 4% 58%, color-mix(in srgb, var(--festival-color) 10%, transparent), transparent 70%);
+    background-size: 180px 180px, auto, auto;
+    color: var(--festival-ink);
+    line-height: 1.9;
+    letter-spacing: .015em;
+}
+
+@media (max-width: 480px) {
+    .festival {
+        /* baseのmainマージンは480px以下で上下.5rem・左右1rem */
+        margin-top: -.5rem;
+        margin-bottom: -.5rem;
+        margin-inline: -1rem;
+        padding-inline: 1rem;
+    }
+}
+
+body.dark-mode .festival {
+    --festival-ink: #f3f3ee;
+    --festival-sub: #c2c6ba;
+    --festival-line: #41463c;
+    /* ダークは真っ黒にせず、年度カラーを沈めた深い地色にする */
+    --festival-bg: color-mix(in srgb, var(--festival-color) 16%, #161914);
+    --festival-bg-alt: color-mix(in srgb, var(--festival-color) 23%, #191d17);
+    --festival-paper: color-mix(in srgb, var(--festival-color) 12%, #22261f);
+    --festival-surface: color-mix(in srgb, var(--festival-color) 17%, #1e221c);
+    --festival-photo: #39402f;
+    --festival-shadow: 0 18px 45px rgb(0 0 0 / .28);
+}
+
+/* VIシンボル（ロゴ）を年度カラーの単色maskで、ごく薄く背景の隅に置く */
+.festival::before,
+.festival::after {
+    position: absolute;
+    z-index: 0;
+    width: clamp(15rem, 30vw, 26rem);
+    aspect-ratio: 1 / 1;
+    background: color-mix(in srgb, var(--festival-color) 15%, transparent);
+    -webkit-mask-image: var(--festival-logo);
+    mask-image: var(--festival-logo);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    content: "";
+    pointer-events: none;
+}
+
+.festival::before {
+    top: clamp(24rem, 52vw, 44rem);
+    right: clamp(-8rem, -5vw, -3.5rem);
+    transform: rotate(6deg);
+}
+
+.festival::after {
+    bottom: clamp(2rem, 6vw, 5rem);
+    left: clamp(-9rem, -6vw, -4rem);
+    transform: rotate(-8deg);
+}
+
+body.dark-mode .festival::before,
+body.dark-mode .festival::after {
+    background: color-mix(in srgb, var(--festival-color) 23%, transparent);
+}
+
+.festival>* {
+    position: relative;
+    z-index: 1;
+}
+
+.festival a {
+    color: inherit;
+    pointer-events: auto;
+}
+
+.festival a:focus-visible,
+.festival summary:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--festival-color) 55%, transparent);
+    outline-offset: 4px;
+}
+
+/* ---------- 文章の折り返し ----------
+   PC幅で最後の行に1〜2文字だけ残ったり、行の長さが極端に
+   不揃いになったりしないよう、行長をそろえる組み方（balance）にする。
+   本文も数行程度の短い文章が中心なので同じ扱いにし、
+   pretty が日本語の最終行の孤立に効かない分を補う。
+   日本語の禁則は strict で、小さい「ゃ」「っ」や長音・句読点が
+   行頭に来ないようにする。文節単位の折り返し（auto-phrase）は
+   題名など短い文だけの上乗せで、未対応でも通常の折り返しになる。
+   質問文やタイムテーブルの題名は文節折り返しで行数が増えてしまうため付けない */
+.festival {
+    line-break: strict;
+}
+
+.festival-hero__title,
+.festival-section__title,
+.festival-theme__text,
+.festival-work-card__title,
+.festival-venue-panel__title,
+.festival-timetable-block__title,
+.festival-qa__question,
+.festival-photos figcaption,
+.festival-work__title,
+.festival-overview dd,
+.festival-lead,
+.festival-theme__note,
+.festival-work-card__summary,
+.festival-work-card__meta,
+.festival-qa__answer,
+.festival-guide p,
+.festival-work__summary {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.festival-hero__title,
+.festival-theme__text,
+.festival-work-card__title,
+.festival-photos figcaption,
+.festival-work__title,
+.festival-overview dd {
+    word-break: auto-phrase;
+}
+
+/* 質問文は開閉アイコンに押されて中途半端に折り返さないよう縮める */
+.festival-qa__question {
+    min-width: 0;
+}
+
+/* ヒーロー以外は本文幅（最大1200px）に収める */
+.festival>*:not(.festival-hero) {
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+/* 終了済みイベントの表示（開催日時を過ぎた年度だけ）。
+   レイアウト上のスペースは取らず、共通ヘッダー（sticky、高さ6rem）の
+   すぐ下に重ねて、スクロールしても常に上に表示する */
+.festival>.festival-finished {
+    position: fixed;
+    top: calc(6rem + .75rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    margin: 0;
+    padding: .68rem 1.6rem;
+    border: 1.5px solid var(--festival-color);
+    border-radius: 999px;
+    corner-shape: superellipse(1.05);
+    background: var(--festival-paper);
+    box-shadow: 0 .45rem 1.4rem rgb(38 48 28 / .13);
+    color: #526912;
+    font-size: .95rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: .07em;
+    text-align: center;
+}
+
+/* 左のドットは年度カラーそのまま。枠色も年度カラーから作るので、
+   年度カラーを変えれば両方追随する */
+.festival-finished__dot {
+    flex: none;
+    display: block;
+    width: .55rem;
+    height: .55rem;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--festival-color);
+    /* 文字のインク中心とドット中心を合わせる微調整（実測） */
+    transform: translateY(-.12px);
+}
+
+.festival-finished__text {
+    display: block;
+    /* 文字が上下中央より上に寄って見える分の微調整（実測） */
+    transform: translateY(.5px);
+}
+
+body.dark-mode .festival>.festival-finished {
+    border-color: color-mix(in srgb, var(--festival-color) 80%, #fff);
+    box-shadow: 0 .45rem 1.4rem rgb(0 0 0 / .4);
+    color: #e8ecd9;
+}
+
+/* 768px以下は共通ヘッダーの高さが6.25remになる */
+@media (max-width: 768px) {
+    .festival>.festival-finished {
+        top: calc(6.25rem + .6rem);
+    }
+}
+
+/* 480px以下は共通ヘッダーの高さが6remに戻る */
+@media (max-width: 480px) {
+    .festival>.festival-finished {
+        top: calc(6rem + .6rem);
+        gap: .5rem;
+        max-width: calc(100vw - 1rem);
+        padding: .6rem 1.15rem;
+        font-size: .88rem;
+        letter-spacing: .02em;
+    }
+
+    .festival-finished__dot {
+        transform: translateY(.2px);
+    }
+
+    .festival-finished__text {
+        transform: translateY(1.3px);
+    }
+}
+
+/* スクロールで静かに現れる。JSが無い／動きを減らす設定では最初から表示する */
+@media (prefers-reduced-motion: no-preference) {
+    html.festival-js .festival-reveal {
+        opacity: 0;
+        transform: translateY(1.15rem);
+        transition:
+            opacity .75s ease,
+            transform .75s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    html.festival-js .festival-reveal.is-visible {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- ヒーロー（タイトル込み1枚画像） ---------- */
+.festival-hero {
+    /* baseのmain左右マージン（2rem）を打ち消して画面幅いっぱいにする */
+    margin-inline: -2rem;
+    margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+    .festival-hero {
+        /* baseのmain左右マージンは480px以下で1rem */
+        margin-inline: -1rem;
+    }
+}
+
+.festival-hero__image {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* ヒーロー下端を地色へ自然につなぐ */
+.festival-hero__image::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: clamp(3rem, 7vw, 5.5rem);
+    background: linear-gradient(to bottom, transparent, var(--festival-bg));
+    content: "";
+    pointer-events: none;
+}
+
+.festival-hero__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.festival-hero__fallback {
+    padding: clamp(3.5rem, 9vw, 7rem) max(2rem, calc((100% - 1200px) / 2));
+    background: var(--festival-color);
+    color: #fff;
+}
+
+.festival-hero__year {
+    margin: 0;
+    font-family: Comfortaa, "Noto Sans JP", sans-serif;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+.festival-hero__title {
+    margin: .8rem 0 0;
+    font-size: clamp(1.55rem, 3.4vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .04em;
+}
+
+/* 写真枠。サムネイル未登録の作品カードでは色面だけになる */
+.festival-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 8rem;
+    margin: 0;
+    overflow: hidden;
+    background: var(--festival-photo);
+    color: var(--festival-sub);
+    font-size: .85rem;
+    letter-spacing: .12em;
+}
+
+.festival-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ---------- セクション共通 ---------- */
+.festival-section {
+    margin-bottom: 0;
+    padding-block: clamp(3.8rem, 8vw, 6.5rem);
+}
+
+/* セクションごとに地色をわずかに切り替えて、スクロールにリズムを出す */
+.festival>.festival-section:nth-of-type(odd)::before {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background-color: var(--festival-bg-alt);
+    background-image: var(--festival-noise);
+    background-size: 180px 180px;
+    content: "";
+    pointer-events: none;
+}
+
+.festival-section__head {
+    margin-bottom: clamp(2rem, 4vw, 3.2rem);
+}
+
+body.dark-mode .festival-work-card__genre,
+body.dark-mode .festival-work__genre {
+    /* ダークでは年度カラーをそのまま文字に使うと沈む年度がありうるため明るく寄せる */
+    filter: brightness(1.35);
+}
+
+.festival-section__title {
+    margin: 0;
+    color: var(--Textcolor, var(--festival-ink));
+    font-family: Comfortaa, "Noto Sans JP", sans-serif;
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .01em;
+}
+
+.festival-lead {
+    max-width: 46rem;
+    margin: 0 0 1.2rem;
+}
+
+.festival-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+    margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+}
+
+.festival-overview div {
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--festival-line);
+    border-radius: var(--festival-radius);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-surface);
+}
+
+.festival-overview dt {
+    color: var(--festival-sub);
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+}
+
+.festival-overview dd {
+    margin: .35rem 0 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.65;
+}
+
+/* ---------- 展示テーマ ---------- */
+.festival-theme {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(3rem, 7vw, 5.5rem) clamp(1.6rem, 6vw, 5rem);
+    border-radius: clamp(1.5rem, 3.8vw, 2.5rem);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-color);
+    color: #fff;
+    box-shadow: var(--festival-shadow);
+}
+
+.festival-theme::after {
+    position: absolute;
+    right: clamp(-7rem, -5vw, -3rem);
+    bottom: clamp(-8rem, -6vw, -4rem);
+    width: clamp(15rem, 34vw, 27rem);
+    aspect-ratio: 1;
+    border: 1px solid rgb(255 255 255 / .38);
+    border-radius: 50%;
+    corner-shape: round;
+    box-shadow:
+        0 0 0 3.2rem rgb(255 255 255 / .045),
+        0 0 0 6.4rem rgb(255 255 255 / .03);
+    content: "";
+    pointer-events: none;
+}
+
+.festival-theme__label {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-family: Comfortaa, "Noto Sans JP", sans-serif;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: .22em;
+}
+
+.festival-theme__text {
+    position: relative;
+    z-index: 1;
+    max-width: 12em;
+    margin: 1.1rem 0 0;
+    font-size: clamp(2rem, 5.2vw, 3.7rem);
+    font-weight: 700;
+    line-height: 1.38;
+    letter-spacing: .045em;
+    text-wrap: balance;
+}
+
+/* 透過画像でテーマの文字を見せる場合。面の色の上にそのまま乗る */
+.festival-theme__image {
+    position: relative;
+    z-index: 1;
+    margin: 1.4rem 0 0;
+}
+
+.festival-theme__image img {
+    display: block;
+    max-width: min(100%, 52rem);
+    max-height: 22rem;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.festival-theme__note {
+    position: relative;
+    z-index: 1;
+    max-width: 42rem;
+    margin: 1.5rem 0 0;
+    font-size: .98rem;
+    line-height: 2;
+}
+
+/* ---------- 作品カード ---------- */
+.festival-works {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: clamp(1.4rem, 3vw, 2.4rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.festival-work-card {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--festival-line) 72%, transparent);
+    border-radius: var(--festival-radius);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-paper);
+    box-shadow: 0 8px 28px rgb(38 48 28 / .055);
+    text-decoration: none;
+    transition:
+        border-color .35s ease,
+        box-shadow .35s ease,
+        transform .35s ease;
+}
+
+body.dark-mode .festival-work-card {
+    box-shadow: 0 8px 28px rgb(0 0 0 / .16);
+}
+
+.festival-work-card:hover {
+    border-color: color-mix(in srgb, var(--festival-color) 58%, var(--festival-line));
+    box-shadow: var(--festival-shadow);
+    transform: translateY(-.3rem);
+}
+
+.festival-work-card .festival-photo {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+}
+
+.festival-work-card .festival-photo img {
+    transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+}
+
+.festival-work-card:hover .festival-photo img {
+    transform: scale(1.045);
+}
+
+.festival-work-card__body {
+    padding: 1.45rem 1.55rem 1.65rem;
+}
+
+.festival-work-card__genre {
+    margin: 0;
+    color: var(--festival-color);
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .22em;
+}
+
+.festival-work-card__title {
+    margin: .45rem 0 0;
+    font-size: 1.38rem;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: .025em;
+    transition: color .3s ease;
+}
+
+.festival-work-card:hover .festival-work-card__title {
+    color: var(--festival-color);
+}
+
+.festival-work-card__summary {
+    margin: .75rem 0 0;
+    color: var(--festival-sub);
+    font-size: .93rem;
+    line-height: 1.85;
+}
+
+.festival-work-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: 1.15rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--festival-line);
+    color: var(--festival-sub);
+    font-size: .84rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.65;
+}
+
+/* ---------- タイムテーブル（場所切替＋1日目・2日目横並び＋時間軸） ---------- */
+/* 場所切替は普通のセグメント切替。
+   外側は薄いグレーの面、選択中は白いピル＋ごく薄い影だけにする。 */
+.festival-venue-switch {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: .25rem;
+    max-width: 100%;
+    margin-bottom: clamp(1.6rem, 3.5vw, 2.4rem);
+    padding: .3rem;
+    border: 1px solid var(--festival-line);
+    border-radius: 999px;
+    corner-shape: round;
+    background: color-mix(in srgb, var(--festival-color) 7%, #e8e4d8);
+}
+
+.festival-venue-switch__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    /* line-heightを詰めてflex中央揃えにし、文字が上に寄らないようにする。
+       下側をわずかに薄くして字面の光学中心を合わせる */
+    padding: .92rem 1.3rem .74rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    corner-shape: round;
+    background: transparent;
+    color: var(--festival-ink);
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: .03em;
+    text-align: center;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color .25s ease, color .25s ease, box-shadow .25s ease;
+}
+
+.festival-venue-switch__button:hover {
+    background: color-mix(in srgb, var(--festival-paper) 55%, transparent);
+}
+
+/* 選択中は白いピル＋ごく薄い影 */
+.festival-venue-switch__button[aria-selected="true"] {
+    background: var(--festival-paper);
+    color: var(--festival-ink);
+    box-shadow: 0 1px 4px rgb(38 48 28 / .10);
+}
+
+.festival-venue-switch__button[aria-selected="true"]:hover {
+    background: var(--festival-paper);
+}
+
+.festival-venue-switch__button:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--festival-color) 55%, transparent);
+    outline-offset: 3px;
+}
+
+/* ダークでは外側を一段暗い面、選択中を一段明るい面にする */
+body.dark-mode .festival-venue-switch {
+    background: color-mix(in srgb, var(--festival-color) 12%, #1b1f19);
+}
+
+body.dark-mode .festival-venue-switch__button:hover {
+    background: rgb(255 255 255 / .06);
+}
+
+body.dark-mode .festival-venue-switch__button[aria-selected="true"] {
+    background: color-mix(in srgb, #ffffff 14%, var(--festival-paper));
+    color: var(--festival-ink);
+    box-shadow: 0 1px 4px rgb(0 0 0 / .30);
+}
+
+body.dark-mode .festival-venue-switch__button[aria-selected="true"]:hover {
+    background: color-mix(in srgb, #ffffff 14%, var(--festival-paper));
+}
+
+.festival-venue-panel[hidden] {
+    display: none;
+}
+
+/* JS無効時は両パネルを縦に並べるので、2枚目以降に間隔を付ける */
+.festival-venue-panel+.festival-venue-panel {
+    margin-top: clamp(2.2rem, 5vw, 3.5rem);
+}
+
+/* JSで切り替える間はパネルを同じ場所に重ね、高い方に高さを合わせる。
+   2枚目の上マージンやパネルごとの高さの違いで、切替のたびに
+   カードや下のセクションが上下にずれないようにする */
+.festival-venue-panels.is-switching {
+    display: grid;
+}
+
+.festival-venue-panels.is-switching>.festival-venue-panel {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-top: 0;
+}
+
+.festival-venue-panels.is-switching>.festival-venue-panel[hidden] {
+    display: flex;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* カードの下端も両パネルで揃える */
+.festival-venue-panels.is-switching .festival-timetable {
+    flex: 1 1 auto;
+}
+
+.festival-venue-panel__title {
+    margin: 0 0 1.1rem;
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: .04em;
+}
+
+/* 1日目・2日目は表示上統合し、共通の時間軸1本＋2列で見せる */
+.festival-timetable {
+    --festival-tt-axis: 3.6rem;
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    border: 1px solid color-mix(in srgb, var(--festival-line) 78%, transparent);
+    border-radius: var(--festival-radius);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-paper);
+    box-shadow: 0 10px 32px rgb(38 48 28 / .06);
+}
+
+.festival-timetable__head {
+    display: grid;
+    grid-template-columns: var(--festival-tt-axis) minmax(0, 1fr);
+    margin-bottom: 1.1rem;
+}
+
+.festival-timetable__day-heads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(.8rem, 2vw, 1.6rem);
+}
+
+/* 片方の日だけのときは1列で全幅 */
+.festival-timetable__day-heads.is-single,
+.festival-timetable-columns.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.festival-timetable-day__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .3rem .8rem;
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .04em;
+}
+
+.festival-timetable-day__title::before {
+    align-self: center;
+    width: .42rem;
+    height: 1.45em;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--festival-color);
+    content: "";
+}
+
+.festival-timetable-day__title span {
+    color: var(--festival-sub);
+    font-size: .92rem;
+    font-weight: 400;
+    letter-spacing: .06em;
+}
+
+/* 列見出しの開催時刻（例: 9:00–16:00） */
+.festival-timetable-day__title .festival-timetable-day__hours {
+    padding: .14rem .6rem;
+    border: 1px solid color-mix(in srgb, var(--festival-color) 45%, var(--festival-line));
+    border-radius: .6rem;
+    corner-shape: superellipse(1.4);
+    background: color-mix(in srgb, var(--festival-color) 12%, var(--festival-paper));
+    color: var(--festival-ink);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .82rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+/* 縦の時間軸は共通で1本。時刻ラベルは左の余白、目盛り線は全面に引く */
+.festival-timetable-chart {
+    position: relative;
+    height: var(--festival-tt-height, 20rem);
+    margin-top: .4rem;
+}
+
+.festival-timetable-hour {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--festival-line);
+    pointer-events: none;
+}
+
+.festival-timetable-hour span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--festival-tt-axis) - .5rem);
+    transform: translateY(-50%);
+    color: var(--festival-sub);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.festival-timetable-columns {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: var(--festival-tt-axis);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(.8rem, 2vw, 1.6rem);
+}
+
+.festival-timetable-day {
+    position: relative;
+    min-width: 0;
+}
+
+/* 2列の境目の縦罫線 */
+.festival-timetable-columns:not(.is-single) .festival-timetable-day+.festival-timetable-day::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(clamp(.8rem, 2vw, 1.6rem) / -2);
+    border-left: 1px dashed color-mix(in srgb, var(--festival-line) 85%, transparent);
+    content: "";
+}
+
+/* その日の開催時間外は薄い網掛けで示す */
+.festival-timetable-offhours {
+    position: absolute;
+    right: .1rem;
+    left: .1rem;
+    border-radius: .6rem;
+    corner-shape: superellipse(1.4);
+    background:
+        repeating-linear-gradient(-45deg,
+            color-mix(in srgb, var(--festival-line) 55%, transparent) 0,
+            color-mix(in srgb, var(--festival-line) 55%, transparent) 1px,
+            transparent 1px,
+            transparent 9px),
+        color-mix(in srgb, var(--festival-line) 22%, transparent);
+    pointer-events: none;
+}
+
+/* ブロック本体と左のアクセント棒は分離し、間には地色の隙間を見せる */
+.festival-timetable-block {
+    position: absolute;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-height: 3.4rem;
+    padding: .55rem .8rem .6rem 1.75rem;
+    overflow: hidden;
+    line-height: 1.55;
+    transition: transform .3s ease;
+}
+
+/* 左の一本の棒（本体の枠線ではない） */
+.festival-timetable-block::before {
+    position: absolute;
+    top: .35rem;
+    bottom: .35rem;
+    left: 0;
+    width: .34rem;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--festival-color);
+    content: "";
+}
+
+/* 本体は棒から離れた位置に、全周の細い枠線＋薄い面で置く */
+.festival-timetable-block::after {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: .78rem;
+    border: 1px solid color-mix(in srgb, var(--festival-color) 42%, var(--festival-line));
+    border-radius: .95rem;
+    corner-shape: superellipse(1.4);
+    background: color-mix(in srgb, var(--festival-color) 13%, var(--festival-paper));
+    content: "";
+    transition: background-color .3s ease;
+}
+
+.festival-timetable-block:hover {
+    transform: translateY(-.08rem);
+}
+
+.festival-timetable-block:hover::after {
+    background: color-mix(in srgb, var(--festival-color) 20%, var(--festival-paper));
+}
+
+/* 番組を選んだブロックは番組個別ページへのリンク */
+a.festival-timetable-block {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+a.festival-timetable-block:focus-visible {
+    outline: 2px solid var(--festival-color);
+    outline-offset: 2px;
+}
+
+.festival-timetable-block__time {
+    margin: 0;
+    color: var(--festival-sub);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.festival-timetable-block__title {
+    margin: .12rem 0 0;
+    font-size: .95rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: .02em;
+}
+
+/* ---------- 写真 ---------- */
+.festival-photos {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: clamp(8rem, 17vw, 13.5rem);
+    grid-auto-flow: dense;
+    gap: clamp(.7rem, 1.6vw, 1.15rem);
+}
+
+.festival-photos .festival-photo {
+    position: relative;
+    min-height: 0;
+    border-radius: calc(var(--festival-radius) * .82);
+    corner-shape: superellipse(1.4);
+}
+
+.festival-photos .festival-photo:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+
+.festival-photos .festival-photo:nth-child(4n) {
+    grid-column: span 2;
+}
+
+.festival-photos .festival-photo img {
+    transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+}
+
+.festival-photos .festival-photo:hover img {
+    transform: scale(1.035);
+}
+
+.festival-photos figcaption {
+    position: absolute;
+    right: .75rem;
+    bottom: .75rem;
+    left: .75rem;
+    width: fit-content;
+    max-width: calc(100% - 1.5rem);
+    padding: .28rem .65rem;
+    border-radius: .58rem;
+    corner-shape: superellipse(1.4);
+    background: rgb(18 20 16 / .62);
+    color: #fff;
+    font-size: .76rem;
+    letter-spacing: .04em;
+    line-height: 1.55;
+    backdrop-filter: blur(8px);
+}
+
+/* ---------- Q&A ---------- */
+.festival-qa {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--festival-line);
+    list-style: none;
+}
+
+.festival-qa li {
+    border-bottom: 1px solid var(--festival-line);
+}
+
+.festival-qa summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.35rem .25rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.65;
+    cursor: pointer;
+    list-style: none;
+}
+
+.festival-qa summary::-webkit-details-marker {
+    display: none;
+}
+
+.festival-qa__icon {
+    position: relative;
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--festival-line);
+    border-radius: 50%;
+    corner-shape: round;
+    pointer-events: none;
+    transition:
+        background-color .3s ease,
+        border-color .3s ease,
+        transform .35s ease;
+}
+
+.festival-qa__icon::before,
+.festival-qa__icon::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: .72rem;
+    height: 1.5px;
+    background: var(--festival-color);
+    content: "";
+    transform: translate(-50%, -50%);
+    transition: transform .35s ease, opacity .25s ease;
+}
+
+.festival-qa__icon::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.festival-qa details[open] .festival-qa__icon {
+    border-color: var(--festival-color);
+    background: color-mix(in srgb, var(--festival-color) 10%, transparent);
+    transform: rotate(180deg);
+}
+
+.festival-qa details[open] .festival-qa__icon::after {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg);
+}
+
+.festival-qa__answer {
+    max-width: 48rem;
+    margin: 0;
+    padding: 0 3.5rem 1.55rem .25rem;
+    color: var(--festival-sub);
+    line-height: 1.95;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .festival-qa details[open] .festival-qa__answer {
+        animation: festival-qa-open .42s cubic-bezier(.22, 1, .36, 1);
+    }
+}
+
+@keyframes festival-qa-open {
+    from {
+        opacity: 0;
+        transform: translateY(-.45rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- 文化祭ホームページへの誘導 ---------- */
+.festival-guide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem 2.5rem;
+    margin-top: clamp(3.8rem, 8vw, 6.5rem);
+    margin-bottom: 0;
+    padding: clamp(1.7rem, 4vw, 2.6rem);
+    border: 1px solid var(--festival-line);
+    border-radius: var(--festival-radius);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-paper);
+    box-shadow: var(--festival-shadow);
+}
+
+.festival-guide p {
+    max-width: 42rem;
+    margin: 0;
+}
+
+.festival-guide__link {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .78rem 1.15rem;
+    border: 1px solid var(--festival-color);
+    border-radius: .95rem;
+    corner-shape: superellipse(1.4);
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+    transition:
+        background-color .3s ease,
+        color .3s ease,
+        transform .3s ease;
+}
+
+.festival-guide__link span {
+    pointer-events: none;
+    transition: transform .3s ease;
+}
+
+.festival-guide__link:hover {
+    background: var(--festival-color);
+    color: #fff;
+    transform: translateY(-.12rem);
+}
+
+.festival-guide__link:hover span {
+    transform: translateX(.22rem);
+}
+
+/* ---------- 作品個別ページ ---------- */
+.festival-work-page {
+    padding-top: clamp(2rem, 5vw, 3.5rem);
+}
+
+.festival-work-hero .festival-photo {
+    aspect-ratio: 16 / 8;
+    min-height: 0;
+    margin-bottom: clamp(2.8rem, 6vw, 4.5rem);
+    border-radius: clamp(1.28rem, 3.2vw, 2rem);
+    corner-shape: superellipse(1.4);
+    box-shadow: var(--festival-shadow);
+}
+
+.festival-work__head {
+    max-width: 52rem;
+}
+
+.festival-work__genre {
+    margin: 0;
+    color: var(--festival-color);
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .24em;
+}
+
+.festival-work__title {
+    margin: .65rem 0 0;
+    font-size: clamp(2.15rem, 5.5vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1.32;
+    letter-spacing: .035em;
+    text-wrap: balance;
+}
+
+.festival-work__summary {
+    max-width: 47rem;
+    margin: 1.7rem 0 0;
+    color: var(--festival-sub);
+    font-size: 1.04rem;
+    line-height: 2.05;
+}
+
+.festival-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-bottom: .3rem;
+    border-bottom: 2px solid var(--festival-color);
+    font-weight: 700;
+    line-height: 1.6;
+    text-decoration: none;
+    transition: color .3s ease, gap .3s ease;
+}
+
+.festival-back span {
+    pointer-events: none;
+}
+
+.festival-back:hover {
+    color: var(--festival-color);
+    gap: .9rem;
+}
+
+.festival-years {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .7rem 1.7rem;
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--festival-line);
+    font-size: .92rem;
+}
+
+.festival-years__label {
+    color: var(--festival-sub);
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .2em;
+}
+
+.festival-years a {
+    text-decoration: none;
+    transition: color .3s ease;
+}
+
+.festival-years a:hover {
+    color: var(--festival-color);
+}
+
+@media (max-width: 820px) {
+    .festival {
+        line-height: 1.85;
+    }
+
+    .festival-photos {
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: clamp(7.5rem, 38vw, 11rem);
+    }
+
+    .festival-photos .festival-photo:first-child {
+        grid-column: span 2;
+        grid-row: span 1;
+    }
+
+    .festival-photos .festival-photo:nth-child(4n) {
+        grid-column: span 1;
+    }
+
+    .festival-photos .festival-photo:nth-child(5n) {
+        grid-column: span 2;
+    }
+
+    .festival-qa__answer {
+        padding-right: .25rem;
+    }
+
+    .festival-work-hero .festival-photo {
+        aspect-ratio: 16 / 10;
+    }
+}
+
+@media (max-width: 520px) {
+    .festival-work-card__body {
+        padding: 1.25rem 1.3rem 1.45rem;
+    }
+
+    .festival-timetable {
+        --festival-tt-axis: 2.85rem;
+        padding: 1.15rem .85rem 1.25rem;
+    }
+
+    .festival-timetable__day-heads,
+    .festival-timetable-columns {
+        gap: .55rem;
+    }
+
+    .festival-timetable-day__title {
+        gap: .15rem .45rem;
+        font-size: 1.02rem;
+    }
+
+    .festival-timetable-day__title::before {
+        width: .32rem;
+    }
+
+    .festival-timetable-day__title span {
+        font-size: .76rem;
+    }
+
+    .festival-timetable-day__title .festival-timetable-day__hours {
+        padding: .08rem .45rem;
+        font-size: .72rem;
+    }
+
+    .festival-venue-switch {
+        display: flex;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .festival-venue-switch__button {
+        flex: 1 1 0;
+        padding-inline: .6rem;
+        font-size: .88rem;
+    }
+
+    .festival-timetable-hour span {
+        font-size: .7rem;
+    }
+
+    .festival-timetable-block {
+        min-height: 3.9rem;
+        padding: .4rem .45rem .45rem 1.35rem;
+    }
+
+    .festival-timetable-block::before {
+        top: .3rem;
+        bottom: .3rem;
+        width: .26rem;
+    }
+
+    .festival-timetable-block::after {
+        left: .58rem;
+    }
+
+    .festival-timetable-block__time {
+        font-size: .62rem;
+    }
+
+    .festival-timetable-block__title {
+        font-size: .78rem;
+        line-height: 1.4;
+    }
+
+    .festival-guide__link {
+        width: 100%;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .festival *,
+    .festival *::before,
+    .festival *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

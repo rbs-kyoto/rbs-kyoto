@@ -1,0 +1,14 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block extra_js %}<script src="{% static 'main/js/festival.js' %}?v=3" defer></script>{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'main/css/festival.css' %}?v=27">{% endblock %}
+
+{% block content %}
+{# 年度カラーはDB（FestivalYear.color）から渡す #}
+<div class="festival" style="--festival-color: {{ festival.color|default:'#819b37' }}">
+{% if festival.is_finished %}<p class="festival-finished" role="status"><span class="festival-finished__dot" aria-hidden="true"></span><span class="festival-finished__text">すでに終了したイベントの情報を表示しています</span></p>{% endif %}
+{% block festival_content %}{% endblock %}
+</div>
+{% endblock %}

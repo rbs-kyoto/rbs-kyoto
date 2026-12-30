@@ -1,3 +1,5 @@
+import re
+
 from django.contrib import admin
 from django import forms
 from django.core.exceptions import ValidationError
@@ -6,6 +8,12 @@ from urllib.parse import urljoin, urlsplit
 from .models import (
     Category,
     CalendarPDF,
+    FestivalPhoto,
+    FestivalQA,
+    FestivalTimetableItem,
+    FestivalVenue,
+    FestivalWork,
+    FestivalYear,
     FooterSocialLink,
     HeaderLogoSchedule,
     SiteLogoSettings,
@@ -121,6 +129,81 @@ class FooterSocialLinkAdmin(admin.ModelAdmin):
     list_display = ("label", "url", "order", "is_active")
     list_editable = ("order", "is_active")
     ordering = ("order",)
+
+
+# 文化祭特設ページ（2026-12-30）。年度1件の編集画面から番組・
+# タイムテーブル・写真・Q&Aまで全部登録できる形にする。
+class FestivalWorkInline(admin.StackedInline):
+    model = FestivalWork
+    extra = 0
+
+
+class FestivalTimetableItemInline(admin.TabularInline):
+    model = FestivalTimetableItem
+    extra = 0
+    fields = ("venue", "day", "start_time", "end_time", "program", "title", "order")
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "program":
+            # 番組の選択肢は編集中の年度のものだけに絞る。
+            # 年度の新規作成時は番組がまだ無いので選択肢は空になる
+            # （番組を保存してから選び直す）。
+            match = re.search(r"/festivalyear/(\d+)/change/", request.path)
+            kwargs["queryset"] = FestivalWork.objects.filter(
+                festival_id=match.group(1) if match else None
+            )
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class FestivalPhotoInline(admin.TabularInline):
+    model = FestivalPhoto
+    extra = 0
+
+
+class FestivalQAInline(admin.StackedInline):
+    model = FestivalQA
+    extra = 0
+
+
+@admin.register(FestivalYear)
+class FestivalYearAdmin(admin.ModelAdmin):
+    list_display = ("year", "title", "is_published", "order")
+    list_editable = ("is_published", "order")
+    ordering = ("-year",)
+    fieldsets = [
+        ("基本", {"fields": ["year", "title", "is_published", "order"]}),
+        ("ヒーロー", {"fields": ["hero_image", "hero_alt", "color"]}),
+        ("展示テーマ", {"fields": ["theme_title", "theme_body", "theme_image", "theme_image_alt"]}),
+        (
+            "タイムテーブル",
+            {
+                "fields": [
+                    ("day1_date", "day1_label"),
+                    ("day1_start_time", "day1_end_time"),
+                    ("day2_date", "day2_label"),
+                    ("day2_start_time", "day2_end_time"),
+                ]
+            },
+        ),
+        (
+            "文化祭ホームページへの誘導",
+            {"fields": ["festival_site_url", "guide_text"]},
+        ),
+    ]
+    inlines = [
+        FestivalWorkInline,
+        FestivalTimetableItemInline,
+        FestivalPhotoInline,
+        FestivalQAInline,
+    ]
+
+
+@admin.register(FestivalVenue)
+class FestivalVenueAdmin(admin.ModelAdmin):
+    list_display = ("name", "location", "order")
+    list_editable = ("order",)
+    ordering = ("order", "pk")
+    fields = ("name", "location", "order")
 
 
 # VIページDB管理用admin（2026-12-21）

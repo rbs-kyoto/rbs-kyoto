@@ -1,4 +1,8 @@
+from datetime import datetime, time as dt_time
+from zoneinfo import ZoneInfo
+
 from django.db import models
+from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django_ckeditor_5.fields import CKEditor5Field
@@ -349,6 +353,321 @@ class FooterSocialLink(models.Model):
     @property
     def has_hover_icon(self):
         return bool(self.hover_icon)
+
+
+# 文化祭特設ページ（2026-12-30）。年度・番組・タイムテーブル・写真・Q&Aを
+# 全部DB（admin）で登録する。ヒーローはタイトル込みの1枚画像。
+class FestivalYear(models.Model):
+    year = models.PositiveIntegerField("年度", unique=True)
+    title = models.CharField(
+        "タイトル", max_length=100, help_text="例: 2026年度 文化祭特設ページ"
+    )
+    hero_image = models.ImageField(
+        "ヒーロー画像",
+        upload_to="festival/hero/",
+        blank=True,
+        help_text="タイトルも含めた1枚画像。未登録の場合は年度カラーの面に年度とタイトルを表示します。",
+    )
+    hero_alt = models.CharField("ヒーロー画像の代替テキスト", max_length=200, blank=True)
+    color = models.CharField(
+        "年度カラー", max_length=7, default="#819b37", help_text="#rrggbb 形式。"
+    )
+    theme_title = models.CharField("展示テーマ", max_length=100, blank=True)
+    theme_body = models.TextField("展示テーマの説明", blank=True)
+    theme_image = models.ImageField(
+        "展示テーマ画像",
+        upload_to="festival/theme/",
+        blank=True,
+        help_text="透過画像を登録すると、テーマの文字の代わりに画像を表示します。",
+    )
+    theme_image_alt = models.CharField(
+        "展示テーマ画像の代替テキスト", max_length=200, blank=True
+    )
+    festival_site_url = models.URLField("文化祭ホームページURL", blank=True)
+    guide_text = models.CharField(
+        "文化祭ホームページへの誘導文",
+        max_length=200,
+        blank=True,
+        help_text="空欄の場合は既定の誘導文を表示します。",
+    )
+    day1_date = models.DateField(
+        "1日目の開催日",
+        null=True,
+        blank=True,
+        help_text="開催日を登録すると、終了後に「すでに終了したイベントの情報を表示しています」と表示します。",
+    )
+    day1_label = models.CharField(
+        "1日目の日付ラベル",
+        max_length=50,
+        blank=True,
+        help_text="例: 11月14日（土）。空欄の場合は「1日目」だけを表示します。",
+    )
+    day2_date = models.DateField(
+        "2日目の開催日",
+        null=True,
+        blank=True,
+        help_text="開催日を登録すると、終了後に「すでに終了したイベントの情報を表示しています」と表示します。",
+    )
+    day2_label = models.CharField(
+        "2日目の日付ラベル",
+        max_length=50,
+        blank=True,
+        help_text="例: 11月15日（日）。空欄の場合は「2日目」だけを表示します。",
+    )
+    day1_start_time = models.TimeField(
+        "1日目の開催開始時刻",
+        null=True,
+        blank=True,
+        help_text="開催時刻を登録すると、その範囲のタイムテーブルを表示します。開始と終了の両方を入力してください。",
+    )
+    day1_end_time = models.TimeField("1日目の開催終了時刻", null=True, blank=True)
+    day2_start_time = models.TimeField(
+        "2日目の開催開始時刻",
+        null=True,
+        blank=True,
+        help_text="開催時刻を登録すると、その範囲のタイムテーブルを表示します。開始と終了の両方を入力してください。",
+    )
+    day2_end_time = models.TimeField("2日目の開催終了時刻", null=True, blank=True)
+    is_published = models.BooleanField("公開", default=False)
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["-year"]
+        verbose_name = "文化祭（年度）"
+        verbose_name_plural = "文化祭（年度）"
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        for day in (1, 2):
+            start = getattr(self, f"day{day}_start_time")
+            end = getattr(self, f"day{day}_end_time")
+            if bool(start) != bool(end):
+                missing = f"day{day}_end_time" if start else f"day{day}_start_time"
+                errors[missing] = (
+                    f"{day}日目の開催時刻は開始と終了の両方を入力してください。"
+                )
+            elif start and end and end <= start:
+                errors[f"day{day}_end_time"] = (
+                    "開催終了時刻は開催開始時刻より後の時刻を指定してください。"
+                )
+        if errors:
+            raise ValidationError(errors)
+
+    def event_hours(self, day):
+        """その日の開催時刻 (開始, 終了)。未登録・不正な場合は None。"""
+        start = getattr(self, f"day{day}_start_time", None)
+        end = getattr(self, f"day{day}_end_time", None)
+        if start and end and end > start:
+            return start, end
+        return None
+
+    def is_finished(self, now=None):
+        """開催日時を過ぎているか。2日目（無ければ1日目）の終了で判定する。"""
+        day = 2 if self.day2_date else 1
+        event_date = getattr(self, f"day{day}_date", None)
+        if event_date is None:
+            return False
+        hours = self.event_hours(day)
+        end_time = hours[1] if hours else dt_time(23, 59)
+        ends_at = datetime.combine(
+            event_date, end_time, tzinfo=ZoneInfo("Asia/Tokyo")
+        )
+        if now is None:
+            now = timezone.now()
+        elif timezone.is_naive(now):
+            now = now.replace(tzinfo=ZoneInfo("Asia/Tokyo"))
+        return now > ends_at
+
+    def __str__(self):
+        return f"{self.year}年度 {self.title}"
+
+
+class FestivalVenue(models.Model):
+    """文化祭の展示場所（年度に紐づけない共通マスタ）。"""
+
+    name = models.CharField("場所名", max_length=100)
+    location = models.CharField(
+        "建物・階", max_length=100, blank=True, help_text="例: 本館4F"
+    )
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "文化祭の展示場所"
+        verbose_name_plural = "文化祭の展示場所"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "location"],
+                name="main_festivalvenue_unique_name_location",
+            )
+        ]
+
+    @property
+    def display_name(self):
+        return f"{self.name}（{self.location}）" if self.location else self.name
+
+    def __str__(self):
+        return self.display_name
+
+
+class FestivalWork(models.Model):
+    festival = models.ForeignKey(
+        FestivalYear, verbose_name="年度", on_delete=models.CASCADE, related_name="works"
+    )
+    slug = models.SlugField("ページ識別子", max_length=100)
+    title = models.CharField("番組タイトル", max_length=100)
+    genre = models.CharField("ジャンル", max_length=50, blank=True)
+    thumbnail = models.ImageField(
+        "サムネイル・メイン画像", upload_to="festival/works/", blank=True
+    )
+    synopsis = models.TextField("あらすじ・紹介文", blank=True)
+    screening_time = models.CharField("上映時間", max_length=100, blank=True)
+    venue = models.ForeignKey(
+        FestivalVenue,
+        verbose_name="会場",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="works",
+    )
+    staff = models.CharField("制作", max_length=200, blank=True)
+    runtime = models.CharField("尺", max_length=50, blank=True)
+    order = models.PositiveIntegerField("表示順", default=0)
+    is_published = models.BooleanField("公開", default=True)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "文化祭の番組"
+        verbose_name_plural = "文化祭の番組"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["festival", "slug"], name="main_festivalwork_unique_year_slug"
+            )
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class FestivalTimetableItem(models.Model):
+    DAY_CHOICES = [(1, "1日目"), (2, "2日目")]
+
+    festival = models.ForeignKey(
+        FestivalYear,
+        verbose_name="年度",
+        on_delete=models.CASCADE,
+        related_name="timetable_items",
+    )
+    venue = models.ForeignKey(
+        FestivalVenue,
+        verbose_name="場所",
+        on_delete=models.PROTECT,
+        related_name="timetable_items",
+    )
+    day = models.PositiveSmallIntegerField("日", choices=DAY_CHOICES, default=1)
+    start_time = models.TimeField("開始時刻")
+    end_time = models.TimeField("終了時刻")
+    program = models.ForeignKey(
+        FestivalWork,
+        verbose_name="番組",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="timetable_items",
+        help_text="番組を選ぶと、その番組の個別ページへリンクします。",
+    )
+    title = models.CharField(
+        "その他",
+        max_length=100,
+        blank=True,
+        help_text="番組以外の内容や、表示名を変えたい場合に入力します。番組を選ばない場合は必須です。入力した場合はこちらを表示します。",
+    )
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["venue__order", "day", "start_time", "order", "pk"]
+        verbose_name = "文化祭タイムテーブル"
+        verbose_name_plural = "文化祭タイムテーブル"
+
+    @property
+    def display_title(self):
+        """表示名。「その他」の入力があればそちらを優先し、無ければ番組名。"""
+        if self.title:
+            return self.title
+        if self.program_id:
+            return self.program.title
+        return ""
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if not self.program_id and not (self.title or "").strip():
+            errors["title"] = "番組を選ぶか、「その他」に内容を入力してください。"
+        if (
+            self.program_id
+            and self.festival_id
+            and self.program.festival_id != self.festival_id
+        ):
+            errors["program"] = "同じ年度の番組を選んでください。"
+        if self.start_time and self.end_time and self.end_time <= self.start_time:
+            errors["end_time"] = "終了時刻は開始時刻より後の時刻を指定してください。"
+        # その日の開催時刻が登録されていれば、開催時刻の範囲外は入力できない
+        hours = None
+        if self.festival_id:
+            hours = self.festival.event_hours(self.day)
+        if hours and self.start_time and self.end_time:
+            open_time, close_time = hours
+            label = f"{self.day}日目の開催時刻（{open_time:%H:%M}–{close_time:%H:%M}）"
+            if self.start_time < open_time:
+                errors["start_time"] = (
+                    f"{label}より前に開始できません。"
+                    "開催時刻の範囲内で入力してください。"
+                )
+            if self.end_time > close_time:
+                errors["end_time"] = (
+                    f"{label}より後に終了できません。"
+                    "開催時刻の範囲内で入力してください。"
+                )
+        if errors:
+            raise ValidationError(errors)
+
+    def __str__(self):
+        return f"{self.start_time:%H:%M}–{self.end_time:%H:%M} {self.display_title}"
+
+
+class FestivalPhoto(models.Model):
+    festival = models.ForeignKey(
+        FestivalYear, verbose_name="年度", on_delete=models.CASCADE, related_name="photos"
+    )
+    image = models.ImageField("写真", upload_to="festival/photos/")
+    caption = models.CharField("キャプション", max_length=200, blank=True)
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "文化祭の写真"
+        verbose_name_plural = "文化祭の写真"
+
+    def __str__(self):
+        return self.caption or self.image.name
+
+
+class FestivalQA(models.Model):
+    festival = models.ForeignKey(
+        FestivalYear, verbose_name="年度", on_delete=models.CASCADE, related_name="qa_items"
+    )
+    question = models.CharField("質問", max_length=200)
+    answer = models.TextField("回答")
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "文化祭Q&A"
+        verbose_name_plural = "文化祭Q&A"
+
+    def __str__(self):
+        return self.question
 
 
 # VIページDB管理用モデル（2026-12-21）

@@ -9,7 +9,7 @@ from django.urls import reverse
 from accounts.audience import can_view, is_club_editor, is_club_member, visible_audiences
 from accounts.decorators import club_editor_required
 from .forms import NewsForm
-from .models import CalendarPDF, Pickup, News, SitePage, SpecialPage
+from .models import CalendarPDF, FestivalYear, Pickup, News, SitePage, SpecialPage
 
 APPS = [
     {
@@ -105,7 +105,12 @@ def site_page(request, slug):
 
 def special_pages(request):
     pages = SpecialPage.objects.filter(is_active=True)
-    return render(request, "main/special_pages.html", {"pages": pages})
+    festival = (
+        FestivalYear.objects.filter(is_published=True).order_by("-year").first()
+    )
+    return render(
+        request, "main/special_pages.html", {"pages": pages, "festival": festival}
+    )
 
 
 def special_page_detail(request, slug):
@@ -234,6 +239,186 @@ def news_edit(request, pk):
         form = NewsForm(instance=news)
 
     return render(request, "main/news_form.html", {"form": form, "news": news})
+
+
+# 文化祭特設ページ（2026-12-30）。年度・番組・タイムテーブル・写真・Q&Aを
+# 全部DB（admin）で登録する。公開中の年度だけを表示し、未登録セクションは出さない。
+def _published_festivals():
+    return FestivalYear.objects.filter(is_published=True)
+
+
+def _minutes(value):
+    return value.hour * 60 + value.minute
+
+
+def _clock(value):
+    return f"{value.hour}:{value.minute:02d}"
+
+
+def _timetable_venues(festival):
+    """場所ごとに1日目・2日目の時間軸ブロックを組み立てる。
+
+    時間軸の範囲は、日ごとに登録された開催時刻（両日分）と場所内の全項目を
+    合わせて決め、1時間単位に切り上げる。開催時刻が登録されていれば、
+    項目が1件も無くてもその範囲のタイムテーブルを表示する。
+    各日の列では、その日の開催時間外の部分を網掛けで示す。
+    重なる項目は列（lane）に分けて横並びにする。
+    """
+    items = list(
+        festival.timetable_items.select_related("venue", "program").order_by(
+            "venue__order", "venue__pk", "day", "start_time", "order", "pk"
+        )
+    )
+    event_hours = {day: festival.event_hours(day) for day in (1, 2)}
+    venues = []
+    for item in items:
+        if not venues or venues[-1]["venue"].pk != item.venue_id:
+            venues.append({"venue": item.venue, "items": []})
+        venues[-1]["items"].append(item)
+    if not venues:
+        if not any(event_hours.values()):
+            return []
+        # 項目は無いが開催時刻がある場合は、場所なしで1枚だけ表示する
+        venues = [{"venue": None, "items": []}]
+
+    scale = 0.11  # rem / 分（1時間 = 6.6rem）
+    for group in venues:
+        starts = [_minutes(item.start_time) for item in group["items"]]
+        ends = [_minutes(item.end_time) for item in group["items"]]
+        for hours in event_hours.values():
+            if hours:
+                starts.append(_minutes(hours[0]))
+                ends.append(_minutes(hours[1]))
+        range_start = min(starts) // 60 * 60
+        range_end = -(-max(ends) // 60) * 60
+        if range_end <= range_start:
+            range_end = range_start + 60
+        group["height"] = f"{(range_end - range_start) * scale:.2f}rem"
+        group["hours"] = [
+            {
+                "label": f"{minute // 60}:00",
+                "top": f"{(minute - range_start) * scale:.2f}rem",
+            }
+            for minute in range(range_start, range_end + 1, 60)
+        ]
+        days = []
+        for day, label, date_label in (
+            (1, "1日目", festival.day1_label),
+            (2, "2日目", festival.day2_label),
+        ):
+            day_items = [item for item in group["items"] if item.day == day]
+            hours = event_hours[day]
+            if not day_items and not hours:
+                continue
+            # 重なりを列に分ける（区間スケジューリング）
+            lane_ends = []
+            placed = []
+            for item in day_items:
+                start, end = _minutes(item.start_time), _minutes(item.end_time)
+                lane = next(
+                    (i for i, lane_end in enumerate(lane_ends) if lane_end <= start),
+                    None,
+                )
+                if lane is None:
+                    lane = len(lane_ends)
+                    lane_ends.append(end)
+                else:
+                    lane_ends[lane] = end
+                placed.append([item, start, end, lane, 1])
+            # 重なりの塊ごとに列数を数え、幅を決める
+            cluster = []
+            cluster_end = None
+            for entry in placed + [None]:
+                if entry is not None and cluster and entry[1] < cluster_end:
+                    cluster.append(entry)
+                    cluster_end = max(cluster_end, entry[2])
+                    continue
+                if cluster:
+                    lane_count = max(e[3] for e in cluster) + 1
+                    for e in cluster:
+                        e[4] = lane_count
+                cluster = [entry] if entry is not None else []
+                cluster_end = entry[2] if entry is not None else None
+            blocks = []
+            for item, start, end, lane, lane_count in placed:
+                width = 100 / lane_count
+                blocks.append(
+                    {
+                        "item": item,
+                        "time_label": (
+                            f"{item.start_time:%H:%M}–{item.end_time:%H:%M}"
+                        ),
+                        "top": f"{(start - range_start) * scale:.2f}rem",
+                        "height": f"{max((end - start) * scale, 0):.2f}rem",
+                        "left": f"{lane * width:.2f}%",
+                        "width": f"{width:.2f}%",
+                    }
+                )
+            # その日の開催時間外（軸のうち開催時刻の前後）を網掛けにする
+            off_hours = []
+            if hours:
+                event_start, event_end = _minutes(hours[0]), _minutes(hours[1])
+                for seg_start, seg_end in (
+                    (range_start, event_start),
+                    (event_end, range_end),
+                ):
+                    if seg_end > seg_start:
+                        off_hours.append(
+                            {
+                                "top": f"{(seg_start - range_start) * scale:.2f}rem",
+                                "height": f"{(seg_end - seg_start) * scale:.2f}rem",
+                            }
+                        )
+            days.append(
+                {
+                    "day": day,
+                    "label": label,
+                    "date_label": date_label,
+                    "event_label": (
+                        f"{_clock(hours[0])}–{_clock(hours[1])}" if hours else ""
+                    ),
+                    "off_hours": off_hours,
+                    "blocks": blocks,
+                }
+            )
+        group["days"] = days
+        del group["items"]
+    return venues
+
+
+def festival_latest(request):
+    festival = _published_festivals().order_by("-year").first()
+    if festival is None:
+        raise Http404
+    return redirect("main:festival_year", year=festival.year)
+
+
+def festival_year(request, year):
+    festival = get_object_or_404(_published_festivals(), year=year)
+    return render(
+        request,
+        "main/festival/year.html",
+        {
+            "festival": festival,
+            "works": festival.works.filter(is_published=True).select_related("venue"),
+            "timetable_venues": _timetable_venues(festival),
+            "photos": festival.photos.all(),
+            "qa_items": festival.qa_items.all(),
+            "festival_years": _published_festivals().order_by("-year"),
+        },
+    )
+
+
+def festival_work(request, year, slug):
+    festival = get_object_or_404(_published_festivals(), year=year)
+    work = get_object_or_404(
+        festival.works.filter(is_published=True).select_related("venue"), slug=slug
+    )
+    return render(
+        request,
+        "main/festival/work.html",
+        {"festival": festival, "work": work},
+    )
 
 
 # VIページはDB管理版ビューを使う（2026-12-21）

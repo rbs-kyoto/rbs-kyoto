@@ -191,8 +191,8 @@ body {
     position: relative;
     background-color: var(--Backgroundcolor);
     width: 100lvw;
-    height: 100lvh;
-    overflow-y: auto;
+    /* heightを固定するとstickyヘッダーが1画面分しか付いてこないためmin-heightにする */
+    min-height: 100lvh;
     margin: 0;
     display: flex;
     flex-direction: column;

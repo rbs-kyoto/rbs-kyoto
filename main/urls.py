@@ -8,6 +8,13 @@ urlpatterns = [
     path("about/", views.about, name="about"),
     path("vi/download/", views.vi_download_zip, name="vi_download"),
     path("vi/", views.vi, name="vi"),
+    path("festival/", views.festival_latest, name="festival_latest"),
+    path("festival/<int:year>/", views.festival_year, name="festival_year"),
+    path(
+        "festival/<int:year>/works/<slug:slug>/",
+        views.festival_work,
+        name="festival_work",
+    ),
     path("special/", views.special_pages, name="special_pages"),
     path(
         "special/<slug:slug>/download/",

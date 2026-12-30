@@ -1,0 +1,182 @@
+{% extends "main/festival/_base.html" %}
+
+{% block title %}{{ festival.title }}{% endblock %}
+{% block description %}洛南高等学校放送部の{{ festival.year }}年度文化祭特設ページです。展示テーマ、番組紹介、タイムテーブルを掲載しています。{% endblock %}
+
+{% block festival_content %}
+{# 文化祭特設ページ（DB登録）。未登録セクションは見出しごと出さない。 #}
+
+<section class="festival-hero">
+    {% if festival.hero_image %}
+    <figure class="festival-hero__image">
+        <img src="{{ festival.hero_image.url }}" alt="{{ festival.hero_alt|default:festival.title }}">
+    </figure>
+    {% else %}
+    <div class="festival-hero__fallback">
+        <p class="festival-hero__year">{{ festival.year }}</p>
+        <h1 class="festival-hero__title">{{ festival.title }}</h1>
+    </div>
+    {% endif %}
+</section>
+
+{% if festival.theme_title or festival.theme_body or festival.theme_image %}
+<section class="festival-section festival-reveal" id="theme">
+    <div class="festival-theme">
+        <h2 class="festival-theme__label">Exhibition Theme</h2>
+        {% if festival.theme_image %}
+        <figure class="festival-theme__image">
+            <img src="{{ festival.theme_image.url }}" alt="{{ festival.theme_image_alt|default:festival.theme_title }}">
+        </figure>
+        {% else %}
+        {% if festival.theme_title %}<p class="festival-theme__text">{{ festival.theme_title }}</p>{% endif %}
+        {% if festival.theme_body %}<p class="festival-theme__note">{{ festival.theme_body|linebreaksbr }}</p>{% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if works %}
+<section class="festival-section festival-reveal" id="works">
+    <header class="festival-section__head">
+        <h2 class="festival-section__title">Programs</h2>
+    </header>
+    <ul class="festival-works">
+        {% for work in works %}
+        <li>
+            <a class="festival-work-card" href="{% url 'main:festival_work' festival.year work.slug %}">
+                <figure class="festival-photo">
+                    {% if work.thumbnail %}<img src="{{ work.thumbnail.url }}" alt="">{% endif %}
+                </figure>
+                <div class="festival-work-card__body">
+                    {% if work.genre %}<p class="festival-work-card__genre">{{ work.genre }}</p>{% endif %}
+                    <h3 class="festival-work-card__title">{{ work.title }}</h3>
+                    {% if work.synopsis %}<p class="festival-work-card__summary">{{ work.synopsis|truncatechars:90 }}</p>{% endif %}
+                    {% if work.screening_time or work.venue %}
+                    <p class="festival-work-card__meta">{% if work.screening_time %}<span>{{ work.screening_time }}</span>{% endif %}{% if work.venue %}<span>{{ work.venue.display_name }}</span>{% endif %}</p>
+                    {% endif %}
+                </div>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if timetable_venues %}
+<section class="festival-section festival-reveal" id="timetable">
+    <header class="festival-section__head">
+        <h2 class="festival-section__title">Timetable</h2>
+    </header>
+    {% if timetable_venues|length > 1 %}
+    <div class="festival-venue-switch" role="tablist" aria-label="展示場所の切り替え">
+        {% for group in timetable_venues %}
+        <button type="button" class="festival-venue-switch__button" role="tab"
+                id="festival-venue-tab-{{ group.venue.pk }}"
+                aria-controls="festival-venue-panel-{{ group.venue.pk }}"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                data-festival-venue-button="{{ group.venue.pk }}">{{ group.venue.display_name }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="festival-venue-panels">
+    {% for group in timetable_venues %}
+    <section class="festival-venue-panel" id="festival-venue-panel-{{ group.venue.pk }}"
+             {% if timetable_venues|length > 1 %}role="tabpanel" aria-labelledby="festival-venue-tab-{{ group.venue.pk }}"{% endif %}
+             data-festival-venue-panel="{{ group.venue.pk }}">
+        {% if group.venue %}<h3 class="festival-venue-panel__title">{{ group.venue.display_name }}</h3>{% endif %}
+        <div class="festival-timetable">
+            <div class="festival-timetable__head">
+                <span class="festival-timetable__axis-spacer" aria-hidden="true"></span>
+                <div class="festival-timetable__day-heads{% if group.days|length == 1 %} is-single{% endif %}">
+                    {% for day in group.days %}
+                    <h4 class="festival-timetable-day__title" data-day="{{ day.day }}">{{ day.label }}{% if day.date_label %} <span>{{ day.date_label }}</span>{% endif %}{% if day.event_label %} <span class="festival-timetable-day__hours">{{ day.event_label }}</span>{% endif %}</h4>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="festival-timetable-chart" style="--festival-tt-height: {{ group.height }}">
+                {% for hour in group.hours %}
+                <div class="festival-timetable-hour" style="top: {{ hour.top }}"><span>{{ hour.label }}</span></div>
+                {% endfor %}
+                <div class="festival-timetable-columns{% if group.days|length == 1 %} is-single{% endif %}">
+                    {% for day in group.days %}
+                    <section class="festival-timetable-day" data-day="{{ day.day }}" aria-label="{{ day.label }}">
+                        {% for seg in day.off_hours %}
+                        <div class="festival-timetable-offhours" aria-hidden="true" style="top: {{ seg.top }}; height: {{ seg.height }}"></div>
+                        {% endfor %}
+                        {% for block in day.blocks %}
+                        {% if block.item.program %}
+                        <a class="festival-timetable-block is-link"
+                           href="{% url 'main:festival_work' festival.year block.item.program.slug %}"
+                           style="top: {{ block.top }}; height: {{ block.height }}; left: calc({{ block.left }} + .25rem); width: calc({{ block.width }} - .5rem)">
+                            <p class="festival-timetable-block__time">{{ block.time_label }}</p>
+                            <p class="festival-timetable-block__title">{{ block.item.display_title }}</p>
+                        </a>
+                        {% else %}
+                        <article class="festival-timetable-block"
+                                 style="top: {{ block.top }}; height: {{ block.height }}; left: calc({{ block.left }} + .25rem); width: calc({{ block.width }} - .5rem)">
+                            <p class="festival-timetable-block__time">{{ block.time_label }}</p>
+                            <p class="festival-timetable-block__title">{{ block.item.display_title }}</p>
+                        </article>
+                        {% endif %}
+                        {% endfor %}
+                    </section>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if photos %}
+<section class="festival-section festival-reveal" id="photos">
+    <header class="festival-section__head">
+        <h2 class="festival-section__title">Photos</h2>
+    </header>
+    <div class="festival-photos">
+        {% for photo in photos %}
+        <figure class="festival-photo">
+            <img src="{{ photo.image.url }}" alt="{{ photo.caption }}">
+            {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if qa_items %}
+<section class="festival-section festival-reveal" id="qa">
+    <header class="festival-section__head">
+        <h2 class="festival-section__title">Questions</h2>
+    </header>
+    <ul class="festival-qa">
+        {% for qa in qa_items %}
+        <li>
+            <details>
+                <summary><span class="festival-qa__question">{{ qa.question }}</span><span class="festival-qa__icon" aria-hidden="true"></span></summary>
+                <p class="festival-qa__answer">{{ qa.answer|linebreaksbr }}</p>
+            </details>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if festival.festival_site_url %}
+<section class="festival-guide festival-reveal">
+    <p>{{ festival.guide_text|default:"文化祭全体の案内や会場案内は、文化祭ホームページをご覧ください。" }}</p>
+    <a class="festival-guide__link" href="{{ festival.festival_site_url }}" target="_blank" rel="noopener">文化祭ホームページへ <span aria-hidden="true">→</span></a>
+</section>
+{% endif %}
+
+{% if festival_years|length > 1 %}
+<nav class="festival-years festival-reveal" aria-label="年度別ページ">
+    <span class="festival-years__label">年度</span>
+    {% for item in festival_years %}
+    <a href="{% url 'main:festival_year' item.year %}">{{ item.year }}年度</a>
+    {% endfor %}
+</nav>
+{% endif %}
+{% endblock %}

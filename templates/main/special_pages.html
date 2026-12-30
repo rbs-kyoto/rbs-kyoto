@@ -13,6 +13,15 @@
     </header>
 
     <ul class="special-pages__list">
+        {% if festival %}
+        <li>
+            <a class="special-page-card" href="{% url 'main:festival_latest' %}">
+                <span class="special-page-card__title">{{ festival.title }}</span>
+                <span class="special-page-card__summary">放送部の展示テーマ、番組紹介、タイムテーブルを年度ごとに掲載しています。</span>
+                <span class="special-page-card__link">ページを見る <span aria-hidden="true">→</span></span>
+            </a>
+        </li>
+        {% endif %}
         {% for page in pages %}
         <li>
             <a class="special-page-card" href="{% url 'main:special_page_detail' page.slug %}">
@@ -21,8 +30,6 @@
                 <span class="special-page-card__link">ページを見る <span aria-hidden="true">→</span></span>
             </a>
         </li>
-        {% empty %}
-        <li class="special-pages__empty">現在公開中の特設ページはありません。</li>
         {% endfor %}
     </ul>
 </section>

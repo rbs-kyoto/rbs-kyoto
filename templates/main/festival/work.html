@@ -1,0 +1,30 @@
+{% extends "main/festival/_base.html" %}
+
+{% block title %}{{ work.title }}｜{{ festival.year }}年度 文化祭{% endblock %}
+{% block description %}{{ festival.year }}年度文化祭の番組「{{ work.title }}」の紹介です。{% endblock %}
+
+{% block festival_content %}
+<article class="festival-work-page festival-reveal">
+    {% if work.thumbnail %}
+    <div class="festival-work-hero">
+        <figure class="festival-photo"><img src="{{ work.thumbnail.url }}" alt=""></figure>
+    </div>
+    {% endif %}
+    <div class="festival-work__head">
+    {% if work.genre %}<p class="festival-work__genre">{{ work.genre }}</p>{% endif %}
+    <h1 class="festival-work__title">{{ work.title }}</h1>
+    {% if work.synopsis %}<p class="festival-work__summary">{{ work.synopsis|linebreaksbr }}</p>{% endif %}
+    </div>
+
+    {% if work.screening_time or work.venue or work.staff or work.runtime %}
+    <dl class="festival-overview">
+        {% if work.screening_time %}<div><dt>上映時間</dt><dd>{{ work.screening_time }}</dd></div>{% endif %}
+        {% if work.venue %}<div><dt>会場</dt><dd>{{ work.venue.display_name }}</dd></div>{% endif %}
+        {% if work.staff %}<div><dt>制作</dt><dd>{{ work.staff }}</dd></div>{% endif %}
+        {% if work.runtime %}<div><dt>尺</dt><dd>{{ work.runtime }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+
+    <a class="festival-back" href="{% url 'main:festival_year' festival.year %}#works"><span aria-hidden="true">←</span> 番組一覧へ戻る</a>
+</article>
+{% endblock %}
