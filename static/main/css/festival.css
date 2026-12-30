@@ -118,14 +118,11 @@ body.dark-mode .festival::after {
 }
 
 /* ---------- 文章の折り返し ----------
-   PC幅で最後の行に1〜2文字だけ残ったり、行の長さが極端に
-   不揃いになったりしないよう、行長をそろえる組み方（balance）にする。
-   本文も数行程度の短い文章が中心なので同じ扱いにし、
-   pretty が日本語の最終行の孤立に効かない分を補う。
-   日本語の禁則は strict で、小さい「ゃ」「っ」や長音・句読点が
-   行頭に来ないようにする。文節単位の折り返し（auto-phrase）は
-   題名など短い文だけの上乗せで、未対応でも通常の折り返しになる。
-   質問文やタイムテーブルの題名は文節折り返しで行数が増えてしまうため付けない */
+   行の端まで詰めてから改行する通常の折り返しにする
+   （行長をそろえる balance や文節折り返しは使わない）。
+   日本語の禁則だけ strict で、小さい「ゃ」「っ」や長音・句読点が
+   行頭に来ないようにする。長い英単語・URLのはみ出し防止に
+   overflow-wrap: break-word を残す */
 .festival {
     line-break: strict;
 }
@@ -147,17 +144,7 @@ body.dark-mode .festival::after {
 .festival-qa__answer,
 .festival-guide p,
 .festival-work__summary {
-    text-wrap: balance;
     overflow-wrap: break-word;
-}
-
-.festival-hero__title,
-.festival-theme__text,
-.festival-work-card__title,
-.festival-photos figcaption,
-.festival-work__title,
-.festival-overview dd {
-    word-break: auto-phrase;
 }
 
 /* 質問文は開閉アイコンに押されて中途半端に折り返さないよう縮める */
@@ -395,7 +382,6 @@ body.dark-mode .festival-work__genre {
 }
 
 .festival-lead {
-    max-width: 46rem;
     margin: 0 0 1.2rem;
 }
 
@@ -476,7 +462,6 @@ body.dark-mode .festival-work__genre {
     font-weight: 700;
     line-height: 1.38;
     letter-spacing: .045em;
-    text-wrap: balance;
 }
 
 /* 透過画像でテーマの文字を見せる場合。面の色の上にそのまま乗る */
@@ -498,7 +483,6 @@ body.dark-mode .festival-work__genre {
 .festival-theme__note {
     position: relative;
     z-index: 1;
-    max-width: 42rem;
     margin: 1.5rem 0 0;
     font-size: .98rem;
     line-height: 2;
@@ -1072,7 +1056,6 @@ a.festival-timetable-block:focus-visible {
 }
 
 .festival-qa__answer {
-    max-width: 48rem;
     margin: 0;
     padding: 0 3.5rem 1.55rem .25rem;
     color: var(--festival-sub);
@@ -1115,7 +1098,8 @@ a.festival-timetable-block:focus-visible {
 }
 
 .festival-guide p {
-    max-width: 42rem;
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
 }
 
@@ -1165,9 +1149,6 @@ a.festival-timetable-block:focus-visible {
     box-shadow: var(--festival-shadow);
 }
 
-.festival-work__head {
-    max-width: 52rem;
-}
 
 .festival-work__genre {
     margin: 0;
@@ -1183,11 +1164,9 @@ a.festival-timetable-block:focus-visible {
     font-weight: 700;
     line-height: 1.32;
     letter-spacing: .035em;
-    text-wrap: balance;
 }
 
 .festival-work__summary {
-    max-width: 47rem;
     margin: 1.7rem 0 0;
     color: var(--festival-sub);
     font-size: 1.04rem;
