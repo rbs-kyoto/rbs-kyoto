@@ -22,9 +22,9 @@
             <a class="news-all__item" href="{% url 'main:news_detail' news.pk %}">
             <div class="news-all__image">
                 {% if news.image %}
-                    <img class="thumbnail" src="{{ news.image.url }}" alt="">
+                    <img class="thumbnail" src="{{ news.image.url }}" alt="" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
                 {% else %}
-                    <img class="thumbnail" src="{% static 'main/img/pwa-icon.svg' %}" alt="">
+                    <img class="thumbnail" src="{% static 'main/img/pwa-icon.svg' %}" alt="" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
                 {% endif %}
             </div>
             <div class="news-all__content">

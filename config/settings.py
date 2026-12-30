@@ -112,6 +112,7 @@ INSTALLED_APPS = [
     'gucchi',
     'revise',
     'documents',
+    'webp_images',
 ]
 
 ASGI_APPLICATION = 'config.asgi.application'
@@ -227,6 +228,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# 既存画像の一括WebP変換（convert_images_to_webp）の対象。
+# アップロード時の自動変換は各モデルのWebPImageField側で行う。
+# PickupはSVG登録可のFileFieldのためフィールド置き換えは未実施で、
+# 一括変換の対象にだけ入れる（SVGは変換時にスキップされる）。
+WEBP_IMAGE_FIELDS = [
+    ("main.FestivalYear", "hero_image"),
+    ("main.FestivalYear", "theme_image", {"webp_quality": 90}),
+    ("main.FestivalWork", "thumbnail", {"max_long_edge": 1280}),
+    ("main.FestivalPhoto", "image"),
+    ("main.News", "image"),
+    ("main.Pickup", "image"),
+    ("video_archive.Video", "thumbnail", {"max_long_edge": 1280}),
+]
 
 
 # Email

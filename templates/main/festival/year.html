@@ -9,7 +9,7 @@
 <section class="festival-hero">
     {% if festival.hero_image %}
     <figure class="festival-hero__image">
-        <img src="{{ festival.hero_image.url }}" alt="{{ festival.hero_alt|default:festival.title }}">
+        <img src="{{ festival.hero_image.url }}" alt="{{ festival.hero_alt|default:festival.title }}" fetchpriority="high" decoding="async">
     </figure>
     {% else %}
     <div class="festival-hero__fallback">
@@ -25,7 +25,7 @@
         <h2 class="festival-theme__label">Exhibition Theme</h2>
         {% if festival.theme_image %}
         <figure class="festival-theme__image">
-            <img src="{{ festival.theme_image.url }}" alt="{{ festival.theme_image_alt|default:festival.theme_title }}">
+            <img src="{{ festival.theme_image.url }}" alt="{{ festival.theme_image_alt|default:festival.theme_title }}" loading="lazy" decoding="async">
         </figure>
         {% else %}
         {% if festival.theme_title %}<p class="festival-theme__text">{{ festival.theme_title }}</p>{% endif %}
@@ -45,7 +45,7 @@
         <li>
             <a class="festival-work-card" href="{% url 'main:festival_work' festival.year work.slug %}">
                 <figure class="festival-photo">
-                    {% if work.thumbnail %}<img src="{{ work.thumbnail.url }}" alt="">{% endif %}
+                    {% if work.thumbnail %}<img src="{{ work.thumbnail.url }}" alt="" loading="lazy" decoding="async">{% endif %}
                 </figure>
                 <div class="festival-work-card__body">
                     {% if work.genre %}<p class="festival-work-card__genre">{{ work.genre }}</p>{% endif %}
@@ -138,7 +138,7 @@
     <div class="festival-photos">
         {% for photo in photos %}
         <figure class="festival-photo">
-            <img src="{{ photo.image.url }}" alt="{{ photo.caption }}">
+            <img src="{{ photo.image.url }}" alt="{{ photo.caption }}" loading="lazy" decoding="async">
             {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}
         </figure>
         {% endfor %}

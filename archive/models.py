@@ -8,6 +8,8 @@ from django.core.files.base import ContentFile
 from django.db import models
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from webp_images.fields import WebPImageField
+
 
 def _convert_thumbnail_to_webp(uploaded_file):
     try:
@@ -46,10 +48,11 @@ class VideoGroup(models.Model):
 class Video(models.Model):
     title = models.CharField("タイトル", max_length=200)
     url = models.URLField("動画URL")
-    thumbnail = models.ImageField(
+    thumbnail = WebPImageField(
         "サムネイル画像",
         upload_to="videos/thumbnails/",
         blank=True,
+        max_long_edge=1280,
     )
     description = models.TextField("説明", blank=True)
     has_subtitles = models.BooleanField("字幕あり", default=False)
@@ -78,6 +81,8 @@ class Video(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        # 既存の1280x720変換と不正画像のエラー化を維持する。変換済みWebPは
+        # WebPImageField側で再変換されないため、二重変換にはならない。
         if self.thumbnail and not self.thumbnail._committed:
             self.thumbnail = _convert_thumbnail_to_webp(self.thumbnail)
         super().save(*args, **kwargs)

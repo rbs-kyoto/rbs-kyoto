@@ -10,7 +10,7 @@
         <div class="top-pickup__images">
             {% for pickup in pickups %}
             <a class="top-pickup__image" href="{{ pickup.url }}" data-text="{{ pickup.title }}" data-caption="{{ pickup.caption }}">
-                <img class="thumbnail" src="{{ pickup.image.url }}" alt="{{ pickup.title }}">
+                <img class="thumbnail" src="{{ pickup.image.url }}" alt="{{ pickup.title }}" width="1440" height="600" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
             </a>
             {% endfor %}
         </div>
@@ -36,9 +36,9 @@
                 <a class="list__hover-item" href="{% url 'main:news_detail' item.pk %}">
                     <div class="list__image">
                         {% if item.image %}
-                            <img class="thumbnail" src="{{ item.image.url }}" alt="{{ item.title }}">
+                            <img class="thumbnail" src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy" decoding="async">
                         {% else %}
-                            <img class="thumbnail" src="{% static 'main/img/pwa-icon.svg' %}" alt="" >
+                            <img class="thumbnail" src="{% static 'main/img/pwa-icon.svg' %}" alt="" loading="lazy" decoding="async">
                         {% endif %}
                     </div>
                     <div class="list__content">

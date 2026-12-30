@@ -10,6 +10,7 @@
         <img
             src="{% static 'main/img/title_bg.svg' %}"
             alt=""
+            decoding="async"
         >
         <div class="news-detail__header__info">
             <div class="news-detail__meta">
@@ -45,7 +46,7 @@
         {% endif %}
         {% if news.image %}
         <figure class="news-detail__image">
-            <img src="{{ news.image.url }}" alt="">
+            <img src="{{ news.image.url }}" alt="" loading="lazy" decoding="async">
         </figure>
         {% endif %}
     </div>

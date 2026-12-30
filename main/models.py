@@ -9,6 +9,7 @@ from django_ckeditor_5.fields import CKEditor5Field
 from django.utils.html import strip_tags
 
 from accounts.audience import Audience
+from webp_images.fields import WebPImageField
 
 from .sanitizers import sanitize_richtext
 
@@ -160,7 +161,7 @@ class News(models.Model):
         related_name="news",
     )
     caption = CKEditor5Field("本文", config_name="extends")
-    image = models.ImageField(upload_to="news/", blank=True, null=True)
+    image = WebPImageField(upload_to="news/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
     # 誰まで見せるか。判定は accounts.audience の共通関数で行う。
     visibility = models.CharField(
@@ -362,7 +363,7 @@ class FestivalYear(models.Model):
     title = models.CharField(
         "タイトル", max_length=100, help_text="例: 2026年度 文化祭特設ページ"
     )
-    hero_image = models.ImageField(
+    hero_image = WebPImageField(
         "ヒーロー画像",
         upload_to="festival/hero/",
         blank=True,
@@ -374,10 +375,11 @@ class FestivalYear(models.Model):
     )
     theme_title = models.CharField("展示テーマ", max_length=100, blank=True)
     theme_body = models.TextField("展示テーマの説明", blank=True)
-    theme_image = models.ImageField(
+    theme_image = WebPImageField(
         "展示テーマ画像",
         upload_to="festival/theme/",
         blank=True,
+        webp_quality=90,
         help_text="透過画像を登録すると、テーマの文字の代わりに画像を表示します。",
     )
     theme_image_alt = models.CharField(
@@ -518,8 +520,11 @@ class FestivalWork(models.Model):
     slug = models.SlugField("ページ識別子", max_length=100)
     title = models.CharField("番組タイトル", max_length=100)
     genre = models.CharField("ジャンル", max_length=50, blank=True)
-    thumbnail = models.ImageField(
-        "サムネイル・メイン画像", upload_to="festival/works/", blank=True
+    thumbnail = WebPImageField(
+        "サムネイル・メイン画像",
+        upload_to="festival/works/",
+        blank=True,
+        max_long_edge=1280,
     )
     synopsis = models.TextField("あらすじ・紹介文", blank=True)
     screening_time = models.CharField("上映時間", max_length=100, blank=True)
@@ -650,7 +655,7 @@ class FestivalPhoto(models.Model):
     festival = models.ForeignKey(
         FestivalYear, verbose_name="年度", on_delete=models.CASCADE, related_name="photos"
     )
-    image = models.ImageField("写真", upload_to="festival/photos/")
+    image = WebPImageField("写真", upload_to="festival/photos/")
     caption = models.CharField("キャプション", max_length=200, blank=True)
     order = models.PositiveIntegerField("表示順", default=0)
 

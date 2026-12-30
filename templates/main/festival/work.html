@@ -7,7 +7,7 @@
 <article class="festival-work-page festival-reveal">
     {% if work.thumbnail %}
     <div class="festival-work-hero">
-        <figure class="festival-photo"><img src="{{ work.thumbnail.url }}" alt=""></figure>
+        <figure class="festival-photo"><img src="{{ work.thumbnail.url }}" alt="" fetchpriority="high" decoding="async"></figure>
     </div>
     {% endif %}
     <div class="festival-work__head">
@@ -34,7 +34,7 @@
             {% for video in videos %}
             <li>
                 <a class="festival-video-card" href="{% url 'archive:video_detail' video.pk %}">
-                    <figure class="festival-photo festival-video-card__thumb">{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" loading="lazy">{% elif video.youtube_thumbnail_url %}<img src="{{ video.youtube_thumbnail_url }}" alt="" loading="lazy">{% endif %}</figure>
+                    <figure class="festival-photo festival-video-card__thumb">{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" loading="lazy" decoding="async">{% elif video.youtube_thumbnail_url %}<img src="{{ video.youtube_thumbnail_url }}" alt="" loading="lazy" decoding="async">{% endif %}</figure>
                     <span class="festival-video-card__body">
                         <span class="festival-video-card__title">{{ video.title }}</span>
                         {% if video.group %}<span class="festival-video-card__meta">{{ video.group.name }}</span>{% endif %}

@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+    <style>#L{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--Backgroundcolor,#f3f5f7);transition:opacity .3s,visibility 0s .3s;animation:F .4s 10s forwards}@media(prefers-color-scheme:dark){#L{background:var(--Backgroundcolor,#232324)}}.dark-mode{--Backgroundcolor:#232324}#L.d{opacity:0;visibility:hidden;pointer-events:none}@keyframes F{to{opacity:0;visibility:hidden}}#L svg{width:min(34vw,9rem);overflow:visible;animation:S 2.4s cubic-bezier(.65,0,.35,1) infinite}@keyframes S{0%,52%{opacity:1;transform:rotate(0)}56%{transform:rotate(-12deg)}80%{transform:rotate(372deg)}83%,96%{opacity:1;transform:rotate(360deg)}100%{opacity:0;transform:rotate(360deg)}}.p{transform-box:fill-box;transform-origin:center;opacity:0;animation:2.4s cubic-bezier(.22,.9,.28,1.12) infinite}.r{animation-name:R}.b{animation-name:B}.s{animation-name:T}@keyframes R{0%{opacity:0;transform:translateY(-52px) scale(.9)}10%,100%{opacity:1}19%,100%{transform:none}}@keyframes B{0%,17%{opacity:0;transform:translate(-48px,34px) scale(.9)}27%,100%{opacity:1}35%,100%{transform:none}}@keyframes T{0%,33%{opacity:0;transform:translate(48px,34px) scale(.9)}43%,100%{opacity:1}52%,100%{transform:none}}#P{margin-top:.2rem;font:500 .85rem/1 system-ui,sans-serif;letter-spacing:.12em;color:var(--Textcolor,#526912);font-variant-numeric:tabular-nums}@media(prefers-color-scheme:dark){#P{color:var(--Textcolor,#fafafa)}}.dark-mode{--Textcolor:#fafafa}@media(prefers-reduced-motion:reduce){#L,#L svg,.p{animation:none;transition:none}.p{opacity:1}}</style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#819b37">
@@ -23,13 +24,19 @@
         name="description"
         content="{% block description %}{% endblock %}"
     >
-    <link rel="stylesheet" href="{% static 'main/css/base.css' %}?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300..700&amp;family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;family=Noto+Sans+JP:wght@100..900&amp;display=swap">
+    <link rel="stylesheet" href="{% static 'main/css/base.css' %}?v=4">
     {% block extra_css %}{% endblock %}
     <script src="{% static 'main/js/base.js' %}"></script>
     <script src="{% static 'main/js/service_worker.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </head>
 <body>
+    <div id=L aria-hidden=true><svg viewBox="0 0 135.5 135.5"><g transform="translate(-24.7 -29.1)"><g class="p r" fill="#819b37"><path d="m97.7,43-2,3.4 20.9,12.1v28.7l-22.9,13.2 2,3.4 22.9,-13.2 22.9,13.2 2,-3.4-22.9,-13.2V56.2Z"/><path d="m87.1,43-14.6,8.4c-5.6,3-8.4,7.9-8.4,14.5v19.4h4V65.9c0,-5.3 2.2,-9 6.6,-11.2l14.3,-8.3z"/></g><g class="p b" fill="#876d45"><path d="m37.4,81.9v52.9l27.5,15.9 22.9,-13.2a2,2 0 0 0 0,0l0,0 0,0a2,2 0 0 0 0.7,-0.6c6.1,-9 6.8,-20.6 1.8,-30.2C85.4,97 75.6,90.8 64.8,90.4 55.8,90.1 47.2,94 41.4,100.6V81.9Zm27.2,12.5c9.4,0.3 17.9,5.7 22.2,14 4.2,8.2 3.7,18.1-1.4,25.8L64.9,146.1 41.4,132.5v-25.2a2,2 0 0 0 0.2,-0.3C46.4,98.9 55.2,94.1 64.6,94.4Z"/></g><g class="p s" fill="#bd658b"><path d="m144.8,106.3c-0.6,0-1.4,0-2.5,0-2,0.1-4.8,0.4-7.7,1.3-5.7,1.8-12.2,6.4-13.6,16-0.5,3.1-1.9,5.1-4,6.7-2.1,1.5-4.9,2.5-7.7,3-5.6,1.1-11.1,0.5-11.1,0.5a2,2 0 0 0-2.2,1.7 2,2 0 0 0 1,1.9v0l22.9,13.2 27.5,-15.9v-26.4 0h0a2,2 0 0 0-1.8,-2c0,0-0.3,0-0.9,-0.1zm-1.3,4v22.2l-23.5,13.6-14.4,-8.3c1.4,-0.1 3,-0.3 4.5,-0.6 3.2,-0.6 6.5,-1.7 9.3,-3.7 2.8,-2 5,-5.1 5.6,-9.3 1.2,-8 6,-11.2 10.9,-12.8 3,-1 5.9,-1.2 7.7,-1.2z"/></g></g></svg><div id=P>0%</div></div>
+    <noscript><style>#L{display:none}</style></noscript>
+    <script>(()=>{let l=document.getElementById('L'),q=document.getElementById('P'),t=performance.now(),done=0,fin=0,v=0,r=matchMedia('(prefers-reduced-motion: reduce)').matches,hide=()=>{if(done)return;done=1;clearInterval(iv);l.classList.add('d');setTimeout(()=>l.remove(),r?0:320)},tick=()=>{let e=performance.now()-t,n=performance.getEntriesByType?.('resource').length||0,g=fin?100:Math.min(95,Math.max(95*(1-Math.exp(-e/1700)),document.readyState=='loading'?10:40,Math.min(80,20+n*6)));v+=(g-v)*(fin?.4:.16);if(fin&&v>99.4)v=100;q.textContent=Math.floor(v)+'%'},iv=setInterval(tick,50),end=()=>{fin=1;if(r)return hide();tick();let e=performance.now()-t,a=l.querySelector('svg').getAnimations?.()[0];if(a?.currentTime!=null)e=a.currentTime;let p=e%2400;setTimeout(hide,Math.max(p>=2e3?0:2e3-p,280))};tick();document.readyState=='complete'?end():addEventListener('load',end,{once:1});setTimeout(end,7200)})()</script>
     <script>
         try {
             const savedTheme = localStorage.getItem("rbs-theme");
