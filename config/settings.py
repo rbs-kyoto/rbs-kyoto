@@ -230,9 +230,9 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # 既存画像の一括WebP変換（convert_images_to_webp）の対象。
-# アップロード時の自動変換は各モデルのWebPImageField側で行う。
-# PickupはSVG登録可のFileFieldのためフィールド置き換えは未実施で、
-# 一括変換の対象にだけ入れる（SVGは変換時にスキップされる）。
+# アップロード時の自動変換は各モデルのWebPImageField / WebPFileField側で行う。
+# PickupはSVG登録可のためWebPFileFieldで、SVGはそのまま・
+# PNG/JPEG等のラスターだけWebP化される（一括変換時もSVGはスキップ）。
 WEBP_IMAGE_FIELDS = [
     ("main.FestivalYear", "hero_image"),
     ("main.FestivalYear", "theme_image", {"webp_quality": 90}),

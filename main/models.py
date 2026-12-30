@@ -9,7 +9,7 @@ from django_ckeditor_5.fields import CKEditor5Field
 from django.utils.html import strip_tags
 
 from accounts.audience import Audience
-from webp_images.fields import WebPImageField
+from webp_images.fields import WebPFileField, WebPImageField
 
 from .sanitizers import sanitize_richtext
 
@@ -17,7 +17,7 @@ from .sanitizers import sanitize_richtext
 class Pickup(models.Model):
     title = models.CharField("タイトル", max_length=100)
     caption = models.CharField("キャッチコピー", max_length=100, blank=True)
-    image = models.FileField("画像", upload_to="pickup/")
+    image = WebPFileField("画像", upload_to="pickup/")
     url = models.CharField("リンク先", max_length=200, blank=True)
     order = models.PositiveIntegerField("表示順", default=0)
     is_active = models.BooleanField("公開", default=True)
