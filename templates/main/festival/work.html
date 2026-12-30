@@ -25,6 +25,27 @@
     </dl>
     {% endif %}
 
+    {% if videos %}
+    <section class="festival-videos" aria-labelledby="festival-videos-title">
+        <div class="festival-section__head">
+            <h2 class="festival-section__title" id="festival-videos-title">Videos</h2>
+        </div>
+        <ul class="festival-video-list">
+            {% for video in videos %}
+            <li>
+                <a class="festival-video-card" href="{% url 'archive:video_detail' video.pk %}">
+                    <figure class="festival-photo festival-video-card__thumb">{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" loading="lazy">{% elif video.youtube_thumbnail_url %}<img src="{{ video.youtube_thumbnail_url }}" alt="" loading="lazy">{% endif %}</figure>
+                    <span class="festival-video-card__body">
+                        <span class="festival-video-card__title">{{ video.title }}</span>
+                        {% if video.group %}<span class="festival-video-card__meta">{{ video.group.name }}</span>{% endif %}
+                    </span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
     <a class="festival-back" href="{% url 'main:festival_year' festival.year %}#works"><span aria-hidden="true">←</span> 番組一覧へ戻る</a>
 </article>
 {% endblock %}

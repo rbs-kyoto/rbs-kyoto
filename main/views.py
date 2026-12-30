@@ -414,10 +414,19 @@ def festival_work(request, year, slug):
     work = get_object_or_404(
         festival.works.filter(is_published=True).select_related("venue"), slug=slug
     )
+    # 動画の選択肢はログインした放送部員にだけ出す。Video Archive自体が
+    # 部内のみ閲覧可のため、ログインした部外の人にも出さない。
+    # 公開（is_active）でない動画は、編集担当（スーパーユーザー）以外には出さない。
+    videos = []
+    if is_club_member(request.user):
+        videos = work.videos.select_related("group")
+        if not is_club_editor(request.user):
+            videos = videos.filter(is_active=True)
+        videos = list(videos)
     return render(
         request,
         "main/festival/work.html",
-        {"festival": festival, "work": work},
+        {"festival": festival, "work": work, "videos": videos},
     )
 
 

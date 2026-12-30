@@ -533,6 +533,16 @@ class FestivalWork(models.Model):
     )
     staff = models.CharField("制作", max_length=200, blank=True)
     runtime = models.CharField("尺", max_length=50, blank=True)
+    videos = models.ManyToManyField(
+        "video_archive.Video",
+        verbose_name="動画",
+        blank=True,
+        related_name="festival_works",
+        help_text=(
+            "Video Archiveの動画を複数選べます。"
+            "番組個別ページの動画の選択肢は、ログインした放送部員にだけ表示されます。"
+        ),
+    )
     order = models.PositiveIntegerField("表示順", default=0)
     is_published = models.BooleanField("公開", default=True)
 

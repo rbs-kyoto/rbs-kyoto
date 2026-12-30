@@ -143,6 +143,8 @@ body.dark-mode .festival::after {
 .festival-work-card__meta,
 .festival-qa__answer,
 .festival-guide p,
+.festival-video-card__title,
+.festival-video-card__meta,
 .festival-work__summary {
     overflow-wrap: break-word;
 }
@@ -1171,6 +1173,85 @@ a.festival-timetable-block:focus-visible {
     color: var(--festival-sub);
     font-size: 1.04rem;
     line-height: 2.05;
+}
+
+/* 番組に紐づいた動画の選択肢（ログインした放送部員にだけ表示） */
+.festival-videos {
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+}
+
+.festival-video-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: clamp(1.2rem, 3vw, 2rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.festival-video-card {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--festival-line) 72%, transparent);
+    border-radius: var(--festival-radius);
+    corner-shape: superellipse(1.4);
+    background: var(--festival-paper);
+    box-shadow: 0 8px 28px rgb(38 48 28 / .055);
+    text-decoration: none;
+    transition:
+        border-color .35s ease,
+        box-shadow .35s ease,
+        transform .35s ease;
+}
+
+body.dark-mode .festival-video-card {
+    box-shadow: 0 8px 28px rgb(0 0 0 / .16);
+}
+
+.festival-video-card:hover {
+    border-color: color-mix(in srgb, var(--festival-color) 58%, var(--festival-line));
+    box-shadow: var(--festival-shadow);
+    transform: translateY(-.3rem);
+}
+
+.festival-video-card .festival-photo {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    background: var(--festival-photo);
+}
+
+.festival-video-card .festival-photo img {
+    transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+}
+
+.festival-video-card:hover .festival-photo img {
+    transform: scale(1.045);
+}
+
+.festival-video-card__body {
+    display: block;
+    padding: 1.15rem 1.3rem 1.3rem;
+}
+
+.festival-video-card__title {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.55;
+    transition: color .3s ease;
+}
+
+.festival-video-card:hover .festival-video-card__title {
+    color: var(--festival-color);
+}
+
+.festival-video-card__meta {
+    display: block;
+    margin-top: .45rem;
+    color: var(--festival-sub);
+    font-size: .84rem;
+    line-height: 1.65;
 }
 
 .festival-back {

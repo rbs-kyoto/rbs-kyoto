@@ -1,9 +1,13 @@
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
+
+from archive.models import Video
+from roll.models import RosterEntry
 
 from .models import (
     FestivalQA,
@@ -445,3 +449,58 @@ class FestivalTests(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             item.full_clean()
         self.assertIn("program", ctx.exception.message_dict)
+
+
+    def _attach_videos(self):
+        videos = [
+            Video.objects.create(
+                title=f"動画{i}（仮）",
+                url=f"https://www.youtube.com/watch?v={'a' * 10}{i}",
+                order=i,
+            )
+            for i in (1, 2)
+        ]
+        self.work.videos.add(*videos)
+        return videos
+
+    def test_work_videos_hidden_from_anonymous_and_non_member(self):
+        videos = self._attach_videos()
+        url = "/festival/2026/works/work-1/"
+        # 未ログインでは見出しごと出ない
+        response = self.client.get(url)
+        self.assertNotContains(response, ">Videos</h2>")
+        for video in videos:
+            self.assertNotContains(response, video.title)
+        # ログインしていても放送部員でなければ出ない
+        # （Video Archive自体が部内のみ閲覧可のため）
+        get_user_model().objects.create_user(username="school-user")
+        self.client.force_login(get_user_model().objects.get(username="school-user"))
+        response = self.client.get(url)
+        self.assertNotContains(response, ">Videos</h2>")
+        for video in videos:
+            self.assertNotContains(response, video.title)
+
+    def test_work_videos_shown_to_club_member(self):
+        videos = self._attach_videos()
+        hidden = Video.objects.create(
+            title="非公開の動画（仮）",
+            url="https://www.youtube.com/watch?v=bbbbbbbbbb3",
+            is_active=False,
+        )
+        self.work.videos.add(hidden)
+        user = get_user_model().objects.create_user(username="club-user")
+        RosterEntry.objects.create(name="部員（仮）", is_member=True, account=user)
+        self.client.force_login(user)
+        response = self.client.get("/festival/2026/works/work-1/")
+        self.assertContains(response, ">Videos</h2>")
+        for video in videos:
+            self.assertContains(response, video.title)
+            self.assertContains(response, f'href="/videos/{video.pk}/"')
+        # 公開でない動画は編集担当以外には出ない
+        self.assertNotContains(response, hidden.title)
+
+    def test_work_without_videos_has_no_video_section(self):
+        user = get_user_model().objects.create_superuser(username="editor-user")
+        self.client.force_login(user)
+        response = self.client.get("/festival/2026/works/work-1/")
+        self.assertNotContains(response, ">Videos</h2>")

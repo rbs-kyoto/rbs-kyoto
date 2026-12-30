@@ -198,6 +198,36 @@ class FestivalYearAdmin(admin.ModelAdmin):
     ]
 
 
+@admin.register(FestivalWork)
+class FestivalWorkAdmin(admin.ModelAdmin):
+    """番組の個別編集画面。動画の紐づけはここで複数選択しやすい形にする。
+
+    年度の編集画面の番組インラインでも動画は選べるが、こちらは
+    filter_horizontalで検索しながら複数選べる。
+    """
+
+    list_display = ("title", "festival", "venue", "is_published", "order")
+    list_filter = ("festival", "is_published")
+    search_fields = ("title", "slug")
+    ordering = ("festival__year", "order", "pk")
+    filter_horizontal = ("videos",)
+    fields = (
+        "festival",
+        "slug",
+        "title",
+        "genre",
+        "thumbnail",
+        "synopsis",
+        "screening_time",
+        "venue",
+        "staff",
+        "runtime",
+        "videos",
+        "order",
+        "is_published",
+    )
+
+
 @admin.register(FestivalVenue)
 class FestivalVenueAdmin(admin.ModelAdmin):
     list_display = ("name", "location", "order")
