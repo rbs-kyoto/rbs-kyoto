@@ -1,10 +1,11 @@
-from datetime import datetime, time as dt_time
+from datetime import date, datetime, time as dt_time
 from zoneinfo import ZoneInfo
 
 from django.db import models
 from django.utils import timezone
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
+from django.core.cache import cache
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django_ckeditor_5.fields import CKEditor5Field
 from django.utils.html import strip_tags
 
@@ -683,6 +684,194 @@ class FestivalQA(models.Model):
 
     def __str__(self):
         return self.question
+
+
+class LoaderSeasonalMessage(models.Model):
+    """読み込み画面のパーセント表示の下に出す季節画像（DB登録）。
+
+    毎年繰り返す月日で期間を指定する。開始が終了より後の場合は
+    年またぎ（例: 12月25日〜1月3日）として扱う。未登録・期間外・
+    無効のときは何も表示しない（仮置き画像は用意しない）。
+    """
+
+    title = models.CharField("名前", max_length=100)
+    image = WebPFileField(
+        "画像",
+        upload_to="loader-seasonal/",
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text="SVG可。PNG/JPEG等のラスター画像はWebPへ自動変換されます。",
+    )
+    alt = models.CharField("代替テキスト", max_length=200, blank=True)
+    show_special_page = models.BooleanField(
+        "初回アクセス時の特別ページを表示する",
+        default=False,
+        help_text=(
+            "有効にすると、表示期間中の初回アクセス時だけ、"
+            "サイト表示前に画像と閉じるボタンだけの全画面ページを"
+            "出します。閉じると同じ期間中は再表示されません。"
+        ),
+    )
+    special_page_image = WebPFileField(
+        "特別ページ用画像",
+        upload_to="loader-seasonal-special/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                ["svg", "png", "apng", "gif", "webp", "jpg", "jpeg"]
+            )
+        ],
+        help_text=(
+            "SVG可。空欄の場合は上の季節画像をそのまま使います。"
+            "PNG/JPEG等のラスター画像はWebPへ自動変換されます。"
+        ),
+    )
+    special_page_alt = models.CharField(
+        "特別ページ用代替テキスト",
+        max_length=200,
+        blank=True,
+        help_text="空欄の場合は上の代替テキストを使います。",
+    )
+    start_month = models.PositiveSmallIntegerField(
+        "表示開始（月）",
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+    )
+    start_day = models.PositiveSmallIntegerField(
+        "表示開始（日）",
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+    )
+    end_month = models.PositiveSmallIntegerField(
+        "表示終了（月）",
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+    )
+    end_day = models.PositiveSmallIntegerField(
+        "表示終了（日）",
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+    )
+    is_active = models.BooleanField("有効", default=True)
+    order = models.PositiveIntegerField("表示順", default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "読み込み画面の季節画像"
+        verbose_name_plural = "読み込み画面の季節画像"
+
+    def __str__(self):
+        return (
+            f"{self.title}（{self.start_month}/{self.start_day}"
+            f"〜{self.end_month}/{self.end_day}）"
+        )
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        # うるう年で検証し、2月29日指定も登録できるようにする
+        # （うるう年でない年はその日が来ないため表示されない）。
+        for prefix, label in (("start", "表示開始"), ("end", "表示終了")):
+            month = getattr(self, f"{prefix}_month")
+            day = getattr(self, f"{prefix}_day")
+            if month and day:
+                try:
+                    date(2024, month, day)
+                except ValueError:
+                    errors[f"{prefix}_day"] = (
+                        f"{label}の月日が実在しません。"
+                        "正しい月日を指定してください。"
+                    )
+        if errors:
+            raise ValidationError(errors)
+
+    def contains(self, month, day):
+        """月日が表示期間内かどうか。年またぎ期間にも対応する。"""
+        start = (self.start_month, self.start_day)
+        end = (self.end_month, self.end_day)
+        current = (month, day)
+        if start <= end:
+            return start <= current <= end
+        return current >= start or current <= end
+
+    @property
+    def special_image(self):
+        """特別ページ用画像。未登録なら季節画像そのもの。"""
+        return self.special_page_image or self.image
+
+    @property
+    def special_alt(self):
+        return self.special_page_alt or self.alt
+
+    def period_start_date(self, today):
+        """todayを含む今回の表示期間の開始日（年またぎ対応）。"""
+        start = (self.start_month, self.start_day)
+        end = (self.end_month, self.end_day)
+        year = today.year
+        if start > end and (today.month, today.day) <= end:
+            year -= 1
+        try:
+            return date(year, self.start_month, self.start_day)
+        except ValueError:
+            # 2月29日開始でうるう年でない場合など
+            return date(year, self.start_month, 28)
+
+    def period_end_date(self, today):
+        """todayを含む今回の表示期間の終了日（年またぎ対応）。"""
+        start = self.period_start_date(today)
+        year = start.year + (
+            1
+            if (self.end_month, self.end_day)
+            < (self.start_month, self.start_day)
+            else 0
+        )
+        try:
+            return date(year, self.end_month, self.end_day)
+        except ValueError:
+            return date(year, self.end_month, 28)
+
+    def special_cookie_key(self, today):
+        """期間ごとに変わるcookie値。期間・画像が変われば再表示される。"""
+        import hashlib
+
+        image_name = self.special_image.name if self.special_image else ""
+        digest = hashlib.sha1(image_name.encode()).hexdigest()[:8]
+        return (
+            f"{self.pk}-{self.period_start_date(today):%Y%m%d}"
+            f"-{self.start_month:02d}{self.start_day:02d}"
+            f"-{self.end_month:02d}{self.end_day:02d}-{digest}"
+        )
+
+    def is_current(self, today=None):
+        today = today or timezone.localdate()
+        return self.is_active and self.contains(today.month, today.day)
+
+    @classmethod
+    def current(cls, today=None):
+        """今日（日本時間）表示する1件。複数該当時は表示順の先頭。"""
+        today = today or timezone.localdate()
+        for message in cls.objects.filter(is_active=True).order_by("order", "pk"):
+            if message.image and message.contains(today.month, today.day):
+                return message
+        return None
+
+    @staticmethod
+    def _clear_cache():
+        # context processor側の当日キャッシュを消し、登録・変更・削除を
+        # その日のうちに反映させる
+        try:
+            cache.delete(f"loader-seasonal:{timezone.localdate():%Y-%m-%d}")
+        except Exception:
+            pass
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self._clear_cache()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        self._clear_cache()
+        return result
+
 
 
 # VIページDB管理用モデル（2026-12-21）

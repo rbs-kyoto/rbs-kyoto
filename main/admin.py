@@ -16,6 +16,7 @@ from .models import (
     FestivalYear,
     FooterSocialLink,
     HeaderLogoSchedule,
+    LoaderSeasonalMessage,
     SiteLogoSettings,
     News,
     Pickup,
@@ -129,6 +130,40 @@ class FooterSocialLinkAdmin(admin.ModelAdmin):
     list_display = ("label", "url", "order", "is_active")
     list_editable = ("order", "is_active")
     ordering = ("order",)
+
+
+@admin.register(LoaderSeasonalMessage)
+class LoaderSeasonalMessageAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "period",
+        "show_special_page",
+        "is_active",
+        "order",
+    )
+    list_editable = ("show_special_page", "is_active", "order")
+    list_filter = ("is_active", "show_special_page")
+    ordering = ("order", "pk")
+    fields = (
+        "title",
+        "image",
+        "alt",
+        "show_special_page",
+        "special_page_image",
+        "special_page_alt",
+        ("start_month", "start_day"),
+        ("end_month", "end_day"),
+        "is_active",
+        "order",
+    )
+
+    @admin.display(description="表示期間（毎年）")
+    def period(self, obj):
+        return (
+            f"{obj.start_month}月{obj.start_day}日"
+            f"〜{obj.end_month}月{obj.end_day}日"
+        )
+
 
 
 # 文化祭特設ページ（2026-12-30）。年度1件の編集画面から番組・
